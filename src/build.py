@@ -1,4 +1,4 @@
-"""Ernährungsplan, Wochenplan 6.15 (Datenteil).
+"""Ernährungsplan, Wochenplan 6.16 (Datenteil).
 Quellen: plan_src (Küchen-Grundlagen, Airfryer-Technik), mahlzeiten6.html (Rezepte, Woche, Einkauf), suesses4.html."""
 import re, sys, html, json
 from bs4 import BeautifulSoup
@@ -180,12 +180,12 @@ wk_p = [num(w["p"]) for w in week]
 avg_k, avg_p = sum(wk_k) / 7, sum(wk_p) / 7
 week_note = (f'Jeder Tag liegt zwischen {de(min(wk_k))} und {de(max(wk_k))} kcal und zwischen {de(min(wk_p))} und {de(max(wk_p))} g Protein, '
              f'im Schnitt {de(avg_k)} kcal und {de(avg_p)} g. Die Tomaten-Feta-Pasta ist der Joker, wenn du ein Mittagessen tauschen willst. '
-             '<strong>Zeitspar-Kombis:</strong> Eine Dose Kichererbsen reicht genau für die Halloumi-Bleche am Montag und Mittwoch, eine Packung Halloumi für die ganze Woche. '
+             '<strong>Frisches zuerst:</strong> Hähnchen, Gurke und Champignons verderben am schnellsten und kommen von Montag bis Donnerstag dran. Halloumi und Dosen halten länger und sind fürs Wochenende, eine Dose Kichererbsen reicht genau für die Bleche am Samstag und Sonntag. '
              'An vier Wochentagen gibt es warmes Porridge in drei Sorten, am Mittwoch die Skyr-Bowl, am Wochenende Rührei mit Cherrytomaten. '
              'Für den Beeren-Shake am Montag und Samstag stellst du die Beeren morgens zum Auftauen in den Kühlschrank. '
              'Was von Champignons, Feta, Halloumi, Gouda, Brot und Bohnen übrig bleibt, frierst du ein. Bei jedem Eintrag der Einkaufsliste steht, wie lange er reicht. '
-             '<strong>Wichtig:</strong> Hähnchen gleich nach dem Einkauf in Portionen einfrieren, was du nicht in den nächsten 1 bis 2 Tagen brauchst, '
-             'und am Vorabend zum Auftauen in den Kühlschrank legen.')
+             '<strong>Wichtig:</strong> Steht auf dem Hähnchen ein Verbrauchsdatum vor Mittwoch, friere die Mittwoch-Portion gleich nach dem Einkauf ein '
+             'und leg sie am Dienstagabend zum Auftauen in den Kühlschrank.')
 
 # ---------- Einkauf ----------
 groups, cur = [], None
@@ -316,12 +316,13 @@ footer = ("Nährwerte gerundet, berechnet auf Basis von Standardwerten für rohe
 
 SCHNELL = ('<ul class="tricks">'
   '<li><b>Wasserkocher statt Herd.</b> Wasser für Nudeln und Reis immer im Wasserkocher vorkochen. 3 statt 10 Minuten, bis es kocht.</li>'
-  '<li><b>Eine Dose für zwei Tage.</b> Die Kichererbsen reichen genau für die beiden Halloumi-Bleche am Montag und Mittwoch. Die offene Dose abgedeckt in den Kühlschrank stellen.</li>'
+  '<li><b>Eine Dose für zwei Tage.</b> Die Kichererbsen reichen genau für die beiden Halloumi-Bleche am Samstag und Sonntag. Die offene Dose abgedeckt in den Kühlschrank stellen.</li>'
   '<li><b>Frühstück ohne Vorbereitung.</b> Porridge und Rührei dauern 10 Minuten, die Skyr-Bowl 5. Am Vorabend musst du nichts ansetzen.</li>'
   '<li><b>Gemüse ohne Schneiden.</b> TK-Brokkoli kocht einfach mit den Nudeln mit, Mais kommt abgespült direkt aus der Dose.</li>'
   '<li><b>Ein Topf, eine Pfanne.</b> Das Rührei braucht nur eine Pfanne, Burrito, Pizza und Halloumi-Blech nur den Airfryer, das Porridge nur einen Topf, Mac &amp; Cheese Topf und Pfanne.</li>'
   '<li><b>Der Airfryer arbeitet nebenher.</b> Während Halloumi und Gemüse für den Burrito im Korb rösten, rührst du Bohnencreme, Dip und Salsa an. Dann ist alles gleichzeitig fertig.</li>'
-  '<li><b>Portionsweise einfrieren.</b> Hähnchen gleich nach dem Einkauf in Portionen von 100 bis 120 g einfrieren, das Halloumi-Stück für Freitag genauso, und am Vorabend in den Kühlschrank legen. Dann musst du nur noch schneiden.</li>'
+  '<li><b>Frisches zuerst essen.</b> Hähnchen, Gurke und Champignons verderben am schnellsten, deshalb gibt es sie von Montag bis Donnerstag. Halloumi, Paprika und Dosen halten länger und kommen am Wochenende dran.</li>'
+  '<li><b>Erst Gemüse, dann Hähnchen.</b> Rohes Hähnchen kommt in jedem Rezept als Letztes aufs Brett. Danach Brett und Messer gleich heiß mit Spülmittel abspülen. So kommt kein Fleischsaft an Salat oder Tomaten, die du roh isst.</li>'
   '</ul>')
 
 def info_card(icon, title, sub_, content, is_callout=False):
@@ -345,16 +346,16 @@ shop_note = (f'<p class="note"><strong>Beim ersten Einkauf rund {de(first_buy)} 
              f'Danach kaufst du jede Woche nur „Jede Woche frisch“ für etwa {de(weekly)} € und vom Vorrat, was leer ist. '
              f'<strong>Echte Kosten: etwa {COST_WEEK_S} € pro Woche, also rund {COST_DAY_S} € am Tag.</strong> '
              'Das meiste Geld steckt in Quark, Skyr, Käse und Fleisch, also genau in dem, was den Geschmack und das Protein bringt.</p>'
-             '<p class="note"><strong>Frisch halten:</strong> Hähnchen gleich nach dem Einkauf in Portionen einfrieren, was du nicht in den nächsten 1 bis 2 Tagen brauchst. '
+             '<p class="note"><strong>Frisch halten:</strong> Das Hähnchen ist für Montag bis Mittwoch eingeplant. Steht ein früheres Verbrauchsdatum drauf, die Mittwoch-Portion gleich einfrieren. '
              'Was du nicht in 4 Tagen aufbrauchst, frierst du ein: Bohnen, passierte Tomaten, Champignons, Feta, Halloumi, Gouda, Brot und Wraps. Bei jedem Eintrag steht, wie lange er reicht.</p>'
              '<p class="note"><strong>Zwei echte Sparhebel:</strong> Hähnchen und Halloumi im Angebot kaufen und einfrieren. '
              'Und Skyr und Quark gibt es oft im Angebot, ungeöffnet halten sie mehrere Wochen.</p>')
 
-# ======================= Oberfläche im Apple-Stil (Wochenplan 6.15) =======================
+# ======================= Oberfläche im Apple-Stil (Wochenplan 6.16) =======================
 # Wird an den Datenteil (build6_data.py) angehängt. Rezepte, Mengen und Texte kommen aus den Quellen.
 from collections import defaultdict
 
-VERSION = "Wochenplan 6.15"
+VERSION = "Wochenplan 6.16"
 ICON_B64 = open("icon180.b64").read().strip()
 kueche = (kueche[0].replace("jede Anleitung weiter unten", "jede Anleitung in den Rezepten"), kueche[1], kueche[2])
 
@@ -695,7 +696,7 @@ def mobile_tables(html_):
 
 ARTICLES = [
  ("✨", "orange", "Lecker ohne Salz", "Warum es tot geschmeckt hat, die 7 Regeln für jedes Rezept und ein Abschmeck-Check", LECKER, "prose"),
- ("⚡", "yellow", "Schneller kochen", "Sieben Tricks, damit es nach der Uni schnell geht", SCHNELL, "prose"),
+ ("⚡", "yellow", "Schneller kochen", "Acht Tricks, damit es nach der Uni schnell und sauber geht", SCHNELL, "prose"),
  ("💬", "blue", "Ehrlich gesagt", ehrlich[0], ehrlich[1], "callout" if ehrlich[2] else "prose"),
  ("⏱️", "teal", "So läuft der Tag", tag_sub, tag_html, "prose"),
  ("🍳", "green", "Küchen-Grundlagen", kueche[0], kueche[1], "prose"),
@@ -767,7 +768,7 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
     <h2 class="gh">Gut zu wissen</h2>
     <div class="list">
       {row_link("#w/lecker-ohne-salz", "✨", "orange", "Lecker ohne Salz", "Warum es tot geschmeckt hat und was jetzt in jedem Rezept anders ist")}
-      {row_link("#w/schneller-kochen", "⚡", "yellow", "Schneller kochen", "Sieben Tricks, damit es nach der Uni schnell geht")}
+      {row_link("#w/schneller-kochen", "⚡", "yellow", "Schneller kochen", "Acht Tricks, damit es nach der Uni schnell und sauber geht")}
     </div>
   </div>
 </section>

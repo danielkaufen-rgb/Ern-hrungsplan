@@ -135,6 +135,15 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(!(await page.$('[data-route="r/m-bolognese"]')) && !(await page.$('[data-route="r/m-paprika-hack"]')), 'Bolognese und Hack-Nudeln sind raus');
   ok(!(await page.evaluate(() => /Bolognese|Hack-Nudeln|Rinderhack/.test(document.body.textContent))), 'Keine Reste von Bolognese und Hack-Nudeln');
   ok(!(await page.$('[data-route="r/m-cheeseburger"]')), 'Cheeseburger ist raus');
+  // Hygiene: rohes Hähnchen kommt in jedem Rezept als Letztes aufs Brett
+  for (const rid of ['m-maccheese', 'm-burrito', 'm-gyros-bowl', 'm-tomaten-pasta']) {
+    const late = await page.$eval(`[data-route="r/${rid}"] ol.steps`, ol => {
+      const acts = [...ol.querySelectorAll('.stx, .st1')].map(e => e.textContent);
+      const i = acts.findIndex(a => /Hähnchen.*schneiden/.test(a));
+      return i < 0 ? ['kein Hähnchen-Schritt'] : acts.slice(i + 1).filter(a => /schneiden|würfeln|vierteln|reiben/.test(a) && !/Kochbeutel|Grana|Hähnchen/.test(a));
+    });
+    ok(late.length === 0, rid + ': Hähnchen zuletzt aufs Brett ' + late.join(' | '));
+  }
   ok(!(await page.$('[data-route="r/f-oats"]')) && !(await page.$('[data-route="r/f-spiegelei"]')), 'Overnight Oats und Spiegelei sind raus');
   ok(!(await page.evaluate(() => /Overnight Oats|Spiegelei|\bOats\b/.test(document.body.textContent))), 'Keine Reste von Oats und Spiegelei');
   ok(!(await page.$eval('[data-route="r/f-ruehrei"] .r-ing', e => /Vollkornbrot|Brot/.test(e.textContent))), 'Rührei ohne Brot');
@@ -165,9 +174,9 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok((await page.textContent('#dayList')).includes('Halloumi-Burrito'), 'Woche: Freitag mit Halloumi-Burrito');
   ok((await page.$$eval('#dayList .row', r => r.length)) === 3, 'Woche: 3 Mahlzeiten');
   await page.click('#days .day[data-day="5"]');
-  ok((await page.textContent('#dayList')).includes('Wrap-Pizza'), 'Woche: Samstag mit Wrap-Pizza');
+  ok((await page.textContent('#dayList')).includes('Halloumi-Blech'), 'Woche: Samstag mit Halloumi-Blech');
   await page.click('#days .day[data-day="0"]');
-  ok((await page.textContent('#dayList')).includes('Halloumi-Blech'), 'Woche: Montag mit Halloumi-Blech');
+  ok((await page.textContent('#dayList')).includes('Gyros-Bowl'), 'Woche: Montag mit Gyros-Bowl');
   // Alle Rezept-Links in Heute/Woche zeigen auf existierende Seiten
   const bad = await page.evaluate(() => {
     const routes = new Set([...document.querySelectorAll('.page')].map(p => p.dataset.route));
