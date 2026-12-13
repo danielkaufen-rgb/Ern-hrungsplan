@@ -134,7 +134,9 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   await page.evaluate(() => { location.hash = 'r/m-halloumi-burrito'; });
   await page.waitForTimeout(100);
   ok(await vis() === 'r/m-halloumi-burrito', 'Halloumi-Burrito geöffnet');
-  ok((await page.textContent('[data-route="r/m-halloumi-burrito"] .sc')) === '0 von 7', 'Halloumi-Burrito: 7 Schritte');
+  ok((await page.textContent('[data-route="r/m-halloumi-burrito"] .sc')) === '0 von 8', 'Halloumi-Burrito: 8 Schritte');
+  ok(await page.$eval('[data-route="r/m-halloumi-burrito"] li[data-step="m-halloumi-burrito:7"] .stt', b => b.textContent.includes('180 °C, 7 bis 8 Minuten')), 'Halloumi-Burrito: zweite Runde mit Zeit im Titel');
+  ok(await page.$eval('[data-route="r/m-halloumi-burrito"] .r-ing', e => e.textContent.includes('Salsa (kalt, kommt nicht in den Airfryer)')), 'Halloumi-Burrito: Salsa als eigene kalte Gruppe');
   ok(!(await page.$eval('[data-route="r/m-halloumi-burrito"] ol.steps', ol => /Wasserkocher|Topf|Pfanne|Herd|Hähnchen|Linsen/.test(ol.textContent))), 'Halloumi-Burrito: nur Airfryer, ohne Hähnchen');
   ok(!(await page.evaluate(() => /Hähnchen-Burrito|Hähnchen-Linsen|Rote Linsen/.test(document.body.textContent))), 'Keine Reste vom Hähnchen-Burrito');
   // Alte Links
