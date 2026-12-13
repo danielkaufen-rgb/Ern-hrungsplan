@@ -105,22 +105,22 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   await page.waitForTimeout(100);
   ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '1 von 5', 'Abgelaufener Schritt nach 2 Std weg');
   // Handgriffe einzeln abhaken
-  await page.evaluate(() => { location.hash = 'r/f-spiegelei'; });
+  await page.evaluate(() => { location.hash = 'r/f-ruehrei'; });
   await page.waitForTimeout(100);
-  const S0 = '[data-route="r/f-spiegelei"] li[data-step="f-spiegelei:0"]';
+  const S0 = '[data-route="r/f-ruehrei"] li[data-step="f-ruehrei:0"]';
   const nSub = await page.$$eval(S0 + ' .sub', s => s.length);
   ok(nSub >= 3, 'Schritt 1 ist in einzelne Handgriffe geteilt (' + nSub + ')');
-  ok((await page.$$eval('[data-route="r/f-spiegelei"] .kv', k => k.map(x => x.textContent))).includes('Stufe 6 von 9'), 'Herdstufe hervorgehoben');
+  ok((await page.$$eval('[data-route="r/f-ruehrei"] .kv', k => k.map(x => x.textContent))).includes('Stufe 4 von 9'), 'Herdstufe hervorgehoben');
   await page.locator(S0 + ' .sub').nth(0).click();
   ok(await page.$eval(S0, li => !li.classList.contains('done') && li.querySelector('.sub').classList.contains('done')), 'Ein Handgriff abgehakt, Schritt noch offen');
   for (let j = 1; j < nSub; j++) await page.locator(S0 + ' .sub').nth(j).click();
-  ok(await page.$eval(S0, li => li.classList.contains('done')) && (await page.textContent('[data-route="r/f-spiegelei"] .sc')) === '1 von 4', 'Alle Handgriffe abgehakt: Schritt erledigt');
+  ok(await page.$eval(S0, li => li.classList.contains('done')) && (await page.textContent('[data-route="r/f-ruehrei"] .sc')) === '1 von 4', 'Alle Handgriffe abgehakt: Schritt erledigt');
   await page.locator(S0 + ' .sub').nth(1).click();
   ok(await page.$eval(S0, li => !li.classList.contains('done') && [...li.querySelectorAll('.sub')].filter(x => x.classList.contains('done')).length === li.querySelectorAll('.sub').length - 1), 'Handgriff wieder offen: Schritt offen, die anderen bleiben');
   await page.reload();
   await page.waitForTimeout(100);
   ok(await page.$eval(S0, li => li.querySelectorAll('.sub.done').length === li.querySelectorAll('.sub').length - 1), 'Handgriffe nach Reload gespeichert');
-  await page.click('[data-route="r/f-spiegelei"] .sreset');
+  await page.click('[data-route="r/f-ruehrei"] .sreset');
   ok(await page.$eval(S0, li => li.querySelectorAll('.sub.done').length === 0), 'Zurücksetzen leert auch die Handgriffe');
   // Wrap-Pizza und Halloumi-Blech statt Bolognese und Hack-Nudeln
   for (const [rid, n] of [['m-wrap-pizza', 7], ['m-halloumi-blech', 7]]) {
@@ -135,6 +135,10 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(!(await page.$('[data-route="r/m-bolognese"]')) && !(await page.$('[data-route="r/m-paprika-hack"]')), 'Bolognese und Hack-Nudeln sind raus');
   ok(!(await page.evaluate(() => /Bolognese|Hack-Nudeln|Rinderhack/.test(document.body.textContent))), 'Keine Reste von Bolognese und Hack-Nudeln');
   ok(!(await page.$('[data-route="r/m-cheeseburger"]')), 'Cheeseburger ist raus');
+  ok(!(await page.$('[data-route="r/f-oats"]')) && !(await page.$('[data-route="r/f-spiegelei"]')), 'Overnight Oats und Spiegelei sind raus');
+  ok(!(await page.evaluate(() => /Overnight Oats|Spiegelei|\bOats\b/.test(document.body.textContent))), 'Keine Reste von Oats und Spiegelei');
+  ok(!(await page.$eval('[data-route="r/f-ruehrei"] .r-ing', e => /Vollkornbrot|Brot/.test(e.textContent))), 'Rührei ohne Brot');
+  ok((await page.$$eval('#pg-rezepte .cat[data-cat="fruehstueck"] .rrow', r => r.length)) === 3, 'Frühstück hat 3 Rezepte');
   ok(!(await page.evaluate(() => /Cheeseburger|Pommes|Brötchen|Branntweinessig/.test(document.body.textContent))), 'Keine Reste vom Cheeseburger');
   // Burrito ohne Hähnchen, nur Airfryer
   await page.evaluate(() => { location.hash = 'r/m-halloumi-burrito'; });
@@ -146,7 +150,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(!(await page.$eval('[data-route="r/m-halloumi-burrito"] ol.steps', ol => /Wasserkocher|Topf|Pfanne|Herd|Hähnchen|Linsen/.test(ol.textContent))), 'Halloumi-Burrito: nur Airfryer, ohne Hähnchen');
   ok(!(await page.evaluate(() => /Hähnchen-Burrito|Hähnchen-Linsen|Rote Linsen/.test(document.body.textContent))), 'Keine Reste vom Hähnchen-Burrito');
   // Alte Links
-  for (const [h, want] of [['#m-gyros-bowl', 'r/m-gyros-bowl'], ['#r/m-cheeseburger', 'heute'], ['#r/m-haehnchen-burrito', 'heute'], ['#r/m-bolognese', 'heute'], ['#r/m-paprika-hack', 'heute'], ['#lecker-ohne-salz', 'w/lecker-ohne-salz'], ['#einkauf', 'einkauf'], ['#mittagessen', 'rezepte'], ['#shakes', 'rezepte'], ['#r/a-tuna-melt', 'heute'], ['#r/s-feta-dip', 'heute'], ['#r/a-schoko-shake', 'r/a-schoko-shake'], ['#woche', 'woche'], ['#x-schoko-quark-mousse-mit-beeren', 'r/x-schoko-quark-mousse-mit-beeren']]) {
+  for (const [h, want] of [['#m-gyros-bowl', 'r/m-gyros-bowl'], ['#r/m-cheeseburger', 'heute'], ['#r/m-haehnchen-burrito', 'heute'], ['#r/m-bolognese', 'heute'], ['#r/m-paprika-hack', 'heute'], ['#r/f-oats', 'heute'], ['#r/f-spiegelei', 'heute'], ['#lecker-ohne-salz', 'w/lecker-ohne-salz'], ['#einkauf', 'einkauf'], ['#mittagessen', 'rezepte'], ['#shakes', 'rezepte'], ['#r/a-tuna-melt', 'heute'], ['#r/s-feta-dip', 'heute'], ['#r/a-schoko-shake', 'r/a-schoko-shake'], ['#woche', 'woche'], ['#x-schoko-quark-mousse-mit-beeren', 'r/x-schoko-quark-mousse-mit-beeren']]) {
     await page.evaluate(h => { location.hash = h; }, h);
     await page.waitForTimeout(80);
     ok(await vis() === want, `Link ${h} -> ${want}`);
@@ -185,6 +189,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(await np.$eval('#pg-einkauf label.ck:nth-child(3) .cname', e => getComputedStyle(e).textDecorationLine.includes('line-through')), 'Ohne JS: Einkauf abhaken streicht durch');
   await np.click('.tabbar [data-tab="rezepte"]');
   ok((await np.$$eval('#pg-rezepte .cat', cs => cs.filter(c => getComputedStyle(c).display !== 'none').length)) === 4, 'Ohne JS: alle 4 Kategorien sichtbar');
+  await np.$eval('#pg-rezepte a[href="#r/m-burrito"]', a => a.scrollIntoView({ block: 'center' }));
   await np.click('#pg-rezepte a[href="#r/m-burrito"]');
   ok((await shown()).join() === 'pg-r-m-burrito', 'Ohne JS: Rezept öffnet als eigene Seite');
   await np.locator('#pg-r-m-burrito .sub').first().click();

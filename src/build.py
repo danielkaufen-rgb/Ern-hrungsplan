@@ -1,4 +1,4 @@
-"""Ernährungsplan, Wochenplan 6.13 (Datenteil).
+"""Ernährungsplan, Wochenplan 6.14 (Datenteil).
 Quellen: plan_src (Küchen-Grundlagen, Airfryer-Technik), mahlzeiten6.html (Rezepte, Woche, Einkauf), suesses4.html."""
 import re, sys, html, json
 from bs4 import BeautifulSoup
@@ -181,7 +181,7 @@ avg_k, avg_p = sum(wk_k) / 7, sum(wk_p) / 7
 week_note = (f'Jeder Tag liegt zwischen {de(min(wk_k))} und {de(max(wk_k))} kcal und zwischen {de(min(wk_p))} und {de(max(wk_p))} g Protein, '
              f'im Schnitt {de(avg_k)} kcal und {de(avg_p)} g. Die Tomaten-Feta-Pasta ist der Joker, wenn du ein Mittagessen tauschen willst. '
              '<strong>Zeitspar-Kombis:</strong> Eine Dose Kichererbsen reicht genau für die Halloumi-Bleche am Montag und Mittwoch, eine Packung Halloumi für die ganze Woche. '
-             'Montag und Dienstag gibt es warmes Porridge, die Overnight Oats für Donnerstag und Freitag setzt du am Mittwochabend an. '
+             'An vier Wochentagen gibt es warmes Porridge in drei Sorten, am Mittwoch die Skyr-Bowl, am Wochenende Rührei mit Cherrytomaten. '
              'Für den Beeren-Shake am Montag und Samstag stellst du die Beeren morgens zum Auftauen in den Kühlschrank. '
              'Was von Champignons, Feta, Halloumi, Gouda, Brot und Bohnen übrig bleibt, frierst du ein. Bei jedem Eintrag der Einkaufsliste steht, wie lange er reicht. '
              '<strong>Wichtig:</strong> Hähnchen gleich nach dem Einkauf in Portionen einfrieren, was du nicht in den nächsten 1 bis 2 Tagen brauchst, '
@@ -239,7 +239,7 @@ ehrlich = ("Was an den alten Rezepten schiefging und was diese Fassung anders ma
  '<p><strong>Die alten Rezepte waren auf Nährwerte gebaut, nicht auf Geschmack.</strong> Quark mit Wasser, viele Haferflocken, Nudeln aus ungesalzenem Wasser. Das ist gesund, aber man isst es nicht gern, und dann hält man keinen Plan durch.</p>'
  '<p><strong>Ohne Salz wird es nur mit Käse und Röstaromen richtig lecker.</strong> Darum gibt es jetzt Mac &amp; Cheese, Wrap-Pizza, knusprigen Halloumi aus dem Airfryer, zwei Burritos und Gyros mit Feta. Das sind Gerichte, die von sich aus herzhaft sind.</p>'
  '<p><strong>Gerichte, die Salz brauchen, sind raus.</strong> Erdnuss-Nudeln leben von Sojasauce, Curry und Dal von viel Salz. Ohne das schmecken sie flach, egal wie viel Zitrone dran ist.</p>'
- '<p><strong>Das Frühstück war zu trocken.</strong> 75 g Haferflocken mit Quark und Wasser sind ein Klumpen. Jetzt sind es 50 g mit Skyr und Milch, über Nacht eingeweicht oder warm als Porridge, am Wochenende gibt es Eier.</p>'
+ '<p><strong>Das Frühstück war zu trocken.</strong> 75 g Haferflocken mit Quark und Wasser sind ein Klumpen. Jetzt sind es 50 g mit Skyr und Milch, warm als Porridge oder in der Skyr-Bowl, am Wochenende gibt es Rührei.</p>'
  '<p><strong>Käse und Fleisch kosten etwas.</strong> Käse, Halloumi, Hähnchen und Skyr sind die teuersten Posten im Einkauf. Das ist der Preis für Essen, das man gerne isst.</p>'
  '<p><strong>Gib ihm zwei bis drei Wochen.</strong> Dein Geschmack gewöhnt sich an weniger Salz. Wenn ein Gericht dann immer noch nicht schmeckt, fliegt es raus.</p>',
  True)
@@ -282,7 +282,7 @@ LECKER = (
  '<tr><td><strong>flach, irgendwie leer</strong></td><td>mehr braune Kruste, Tomatenmark anrösten, ein paar Tropfen Balsamico</td></tr>'
  '<tr><td><strong>zu sauer</strong></td><td>½ Teelöffel Honig oder etwas Käse</td></tr>'
  '<tr><td><strong>eintönig</strong></td><td>Chili, Kräuter, ein paar Feta-Krümel, etwas Knuspriges</td></tr>'
- '<tr><td><strong>trocken</strong></td><td>3 Esslöffel Nudelwasser, ein Skyr-Dip oder bei den Oats ein Schuss Milch</td></tr>'
+ '<tr><td><strong>trocken</strong></td><td>3 Esslöffel Nudelwasser, ein Skyr-Dip oder beim Porridge ein Schuss Milch</td></tr>'
  '</tbody></table></div>'
  '<h3 class="subhead">Dein Geschmack gewöhnt sich um</h3>'
  '<p class="note">Wer lange gesalzen gegessen hat, empfindet Essen ohne Salz die ersten Wochen als fad. Das liegt nicht an dir. Studien zu salzarmer Ernährung zeigen, dass sich der Geschmack nach etwa 2 bis 3 Monaten verschiebt. Dann schmeckt dir weniger Salz schon würzig, und stark gesalzenes Essen kommt dir zu salzig vor.</p>'
@@ -300,10 +300,10 @@ vitamine = ("Ehrliche Bilanz für Frühstück, Mittagessen und Abend-Shake. Calc
  '<tr><td>B-Vitamine gesamt</td><td><span class="pill ok">gedeckt</span></td><td>Haferflocken, Vollkornbrot, Quark, Milch, Hähnchen und Kichererbsen</td></tr>'
  '<tr><td>Folat</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Tomaten, Paprika, Vollkornbrot, Eier, Brokkoli, Beeren und Bohnen</td></tr>'
  '<tr><td><strong>Vitamin A</strong></td><td><span class="pill warn">knapp</span></td><td>Rote Paprika und Brokkoli, dazu Käse, Halloumi, Eier und Butter bringen gut die Hälfte. Fix: eine Karotte am Tag, roh als Snack oder gerieben in die Salsa</td></tr>'
- '<tr><td><strong>Ballaststoffe</strong></td><td><span class="pill warn">knapp</span></td><td>rund 24 g am Tag aus Haferflocken, Vollkornbrot, Bohnen, Kichererbsen, Beeren, Gemüse und Obst, empfohlen sind 30 g. Fix: 1 Esslöffel geschroteter Leinsamen in den Shake, dazu die Karotte</td></tr>'
- '<tr><td><strong>Eisen und Zink</strong></td><td><span class="pill warn">knapp</span></td><td>Zink ist gedeckt, Eisen kommt ohne Rindfleisch auf gut acht Zehntel: Haferflocken, Kakao, Vollkornbrot, Eier, Bohnen und Kichererbsen. Fix: 1 Esslöffel Kürbiskerne über die Oats</td></tr>'
+ '<tr><td><strong>Ballaststoffe</strong></td><td><span class="pill warn">knapp</span></td><td>rund 22 g am Tag aus Haferflocken, Vollkornbrot, Bohnen, Kichererbsen, Beeren, Gemüse und Obst, empfohlen sind 30 g. Fix: 1 Esslöffel geschroteter Leinsamen in den Shake, dazu die Karotte</td></tr>'
+ '<tr><td><strong>Eisen und Zink</strong></td><td><span class="pill warn">knapp</span></td><td>Zink ist gedeckt, Eisen kommt ohne Rindfleisch auf rund acht Zehntel: Haferflocken, Kakao, Vollkornbrot, Eier, Bohnen und Kichererbsen. Fix: 1 Esslöffel Kürbiskerne über das Porridge</td></tr>'
  '<tr><td><strong>Kalium und Magnesium</strong></td><td><span class="pill warn">knapp</span></td><td>Magnesium ist gedeckt, Kalium kommt auf gut acht Zehntel: Quark, Bananen, Haferflocken, Kakao, Bohnen und Kichererbsen. Fix: der Bananen-Shake öfter, eine Banane bringt gut 400 mg</td></tr>'
- '<tr><td><strong>Vitamin E</strong></td><td><span class="pill warn">knapp</span></td><td>Rapsöl, Paprika, Tomaten und Eier bringen knapp die Hälfte. Fix: 1 Esslöffel Sonnenblumenkerne oder gehackte Mandeln über die Oats</td></tr>'
+ '<tr><td><strong>Vitamin E</strong></td><td><span class="pill warn">knapp</span></td><td>Rapsöl, Paprika, Tomaten und Eier bringen knapp die Hälfte. Fix: 1 Esslöffel Sonnenblumenkerne oder gehackte Mandeln über das Porridge</td></tr>'
  '<tr><td><strong>Jod</strong></td><td><span class="pill warn">Lücke</span></td><td>Ohne Jodsalz und ohne Seefisch die größte Lücke im Plan. Quark, Milch, Skyr, Käse und Eier bringen gut ein Drittel des Bedarfs. Fix: ein Jodpräparat, vorher mit Ärztin oder Arzt absprechen, oder ab und zu eine Portion Seelachs</td></tr>'
  '<tr><td><strong>Omega-3</strong></td><td><span class="pill warn">knapp</span></td><td>Walnüsse und Rapsöl liefern genug pflanzliches Omega-3, es fehlen die Fischfette EPA und DHA. Fix: ab und zu eine Portion Lachs, zum Beispiel 12 Minuten bei 200 °C im Airfryer</td></tr>'
  '<tr><td><strong>Vitamin D</strong></td><td><span class="pill warn">Lücke</span></td><td>Nicht über Essen lösbar, gilt in Deutschland von Oktober bis März für fast alle. Ein Präparat mit 1.000 IE kostet unter 5 € für sechs Monate</td></tr>'
@@ -317,9 +317,9 @@ footer = ("Nährwerte gerundet, berechnet auf Basis von Standardwerten für rohe
 SCHNELL = ('<ul class="tricks">'
   '<li><b>Wasserkocher statt Herd.</b> Wasser für Nudeln und Reis immer im Wasserkocher vorkochen. 3 statt 10 Minuten, bis es kocht.</li>'
   '<li><b>Eine Dose für zwei Tage.</b> Die Kichererbsen reichen genau für die beiden Halloumi-Bleche am Montag und Mittwoch. Die offene Dose abgedeckt in den Kühlschrank stellen.</li>'
-  '<li><b>Frühstück am Vorabend.</b> Overnight Oats für zwei Tage auf einmal ansetzen, das dauert 5 Minuten.</li>'
+  '<li><b>Frühstück ohne Vorbereitung.</b> Porridge und Rührei dauern 10 Minuten, die Skyr-Bowl 5. Am Vorabend musst du nichts ansetzen.</li>'
   '<li><b>Tiefkühlgemüse ohne Schneiden.</b> Brokkoli kocht einfach mit den Nudeln mit, Mais kommt gefroren in die Pfanne.</li>'
-  '<li><b>Ein Topf, eine Pfanne.</b> Spiegelei und Rührei brauchen nur eine Pfanne, Burrito, Pizza und Halloumi-Blech nur den Airfryer, das Porridge nur einen Topf, Mac &amp; Cheese Topf und Pfanne.</li>'
+  '<li><b>Ein Topf, eine Pfanne.</b> Das Rührei braucht nur eine Pfanne, Burrito, Pizza und Halloumi-Blech nur den Airfryer, das Porridge nur einen Topf, Mac &amp; Cheese Topf und Pfanne.</li>'
   '<li><b>Der Airfryer arbeitet nebenher.</b> Während Halloumi und Gemüse für den Burrito im Korb rösten, rührst du Bohnencreme, Dip und Salsa an. Dann ist alles gleichzeitig fertig.</li>'
   '<li><b>Portionsweise einfrieren.</b> Hähnchen gleich nach dem Einkauf in Portionen von 100 bis 120 g einfrieren, das Halloumi-Stück für Freitag genauso, und am Vorabend in den Kühlschrank legen. Dann musst du nur noch schneiden.</li>'
   '</ul>')
@@ -350,11 +350,11 @@ shop_note = (f'<p class="note"><strong>Beim ersten Einkauf rund {de(first_buy)} 
              '<p class="note"><strong>Zwei echte Sparhebel:</strong> Hähnchen und Halloumi im Angebot kaufen und einfrieren. '
              'Und Skyr und Quark gibt es oft im Angebot, ungeöffnet halten sie mehrere Wochen.</p>')
 
-# ======================= Oberfläche im Apple-Stil (Wochenplan 6.13) =======================
+# ======================= Oberfläche im Apple-Stil (Wochenplan 6.14) =======================
 # Wird an den Datenteil (build6_data.py) angehängt. Rezepte, Mengen und Texte kommen aus den Quellen.
 from collections import defaultdict
 
-VERSION = "Wochenplan 6.13"
+VERSION = "Wochenplan 6.14"
 ICON_B64 = open("icon180.b64").read().strip()
 kueche = (kueche[0].replace("jede Anleitung weiter unten", "jede Anleitung in den Rezepten"), kueche[1], kueche[2])
 
@@ -415,7 +415,7 @@ def row_link(href, emo, color, title, sub="", cap="", cap_color=None, extra_attr
 # ---------- Kategorien ----------
 CATS = [
  dict(id="fruehstueck", name="Frühstück", seg="Frühstück", color="orange", items=meals["frueh"], avg=SA[0],
-      intro=f'Warmes Porridge und Overnight Oats für die Wochentage, Spiegelei und Rührei fürs Wochenende, die Skyr-Bowl für Morgen ohne Vorbereitung. Alle liegen bei {de(min(fk))} bis {de(max(fk))} kcal, du kannst also jederzeit tauschen.',
+      intro=f'Warmes Porridge in drei Sorten für die Wochentage, die Skyr-Bowl für schnelle Morgen und Rührei mit Cherrytomaten fürs Wochenende. Alle liegen bei {de(min(fk))} bis {de(max(fk))} kcal, du kannst also jederzeit tauschen.',
       filters=[]),
  dict(id="mittagessen", name="Mittagessen", seg="Mittag", color="green", items=meals["mittag"], avg=SA[1],
       intro="Nudeln, Reis und drei Gerichte nur aus dem Airfryer: Jedes hat Käse oder kräftige Röstaromen, damit es ohne Salz schmeckt. Die Tomaten-Feta-Pasta ist der Joker, wenn du ein Mittagessen tauschen willst.",
