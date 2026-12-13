@@ -42,7 +42,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok((await page.$$eval('#pg-rezepte .cat[data-cat="mittagessen"] .rrow:not(.hide)', r => r.length)) === 3, 'Filter Airfryer zeigt 3');
   await page.click('#pg-rezepte .cat[data-cat="mittagessen"] .chip[data-f="all"]');
   await page.click('#seg [data-cat="suesses"]');
-  ok((await page.$$eval('#pg-rezepte .cat[data-cat="suesses"] .rrow', r => r.length)) === 11, 'Süßes hat 11 Rezepte');
+  ok((await page.$$eval('#pg-rezepte .cat[data-cat="suesses"] .rrow', r => r.length)) === 12, 'Süßes hat 12 Rezepte');
   await page.click('#pg-rezepte .cat[data-cat="suesses"] .chip[data-f="pan"]');
   ok((await page.$$eval('#pg-rezepte .cat[data-cat="suesses"] .rrow:not(.hide)', r => r.length)) === 5, 'Filter Herd zeigt 5');
   await page.click('#pg-rezepte .cat[data-cat="suesses"] .chip[data-f="all"]');
@@ -69,7 +69,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok((await page.textContent('[data-route="r/m-maccheese"] .back-t')) === 'Rezepte', 'Zurück heißt Rezepte');
   await page.click('[data-route="r/m-maccheese"] li[data-step="m-maccheese:0"] .stepck');
   await page.click('[data-route="r/m-maccheese"] li[data-step="m-maccheese:2"] .stepck');
-  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '2 von 5', 'Zähler 2 von 5');
+  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '2 von 6', 'Zähler 2 von 6');
   ok(await page.$eval('[data-route="r/m-maccheese"] li[data-step="m-maccheese:0"]', li => li.classList.contains('done') && getComputedStyle(li.querySelector('.stt')).textDecorationLine.includes('line-through') && !getComputedStyle(li.querySelector('.st')).textDecorationLine.includes('line-through')), 'Schritt durchgestrichen, Hinweis nur grau');
   await page.goBack();
   await page.waitForTimeout(150);
@@ -99,11 +99,11 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   // Schritte nach Reload + Ablauf
   await page.evaluate(() => { location.hash = 'r/m-maccheese'; });
   await page.waitForTimeout(100);
-  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '2 von 5', 'Schritte nach Reload gespeichert');
+  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '2 von 6', 'Schritte nach Reload gespeichert');
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ep-steps')); s['m-maccheese:0'] = Date.now() - 2*3600*1000 - 1000; localStorage.setItem('ep-steps', JSON.stringify(s)); });
   await page.reload();
   await page.waitForTimeout(100);
-  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '1 von 5', 'Abgelaufener Schritt nach 2 Std weg');
+  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '1 von 6', 'Abgelaufener Schritt nach 2 Std weg');
   // Handgriffe einzeln abhaken
   await page.evaluate(() => { location.hash = 'r/f-ruehrei'; });
   await page.waitForTimeout(100);
@@ -123,7 +123,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   await page.click('[data-route="r/f-ruehrei"] .sreset');
   ok(await page.$eval(S0, li => li.querySelectorAll('.sub.done').length === 0), 'Zurücksetzen leert auch die Handgriffe');
   // Wrap-Pizza und Halloumi-Blech statt Bolognese und Hack-Nudeln
-  for (const [rid, n] of [['m-wrap-pizza', 7], ['m-halloumi-blech', 7]]) {
+  for (const [rid, n] of [['m-wrap-pizza', 8], ['m-halloumi-blech', 7]]) {
     await page.evaluate(r => { location.hash = 'r/' + r; }, rid);
     await page.waitForTimeout(100);
     ok(await vis() === 'r/' + rid, rid + ' geöffnet');
@@ -135,6 +135,8 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(!(await page.$('[data-route="r/m-bolognese"]')) && !(await page.$('[data-route="r/m-paprika-hack"]')), 'Bolognese und Hack-Nudeln sind raus');
   ok(!(await page.evaluate(() => /Bolognese|Hack-Nudeln|Rinderhack/.test(document.body.textContent))), 'Keine Reste von Bolognese und Hack-Nudeln');
   ok(!(await page.$('[data-route="r/m-cheeseburger"]')), 'Cheeseburger ist raus');
+  ok(await page.$eval('[data-route="r/m-maccheese"] .r-ing', e => /Gurken-Paprika-Salat \(kalt\)/.test(e.textContent)) && await page.$eval('[data-route="r/m-wrap-pizza"] .r-ing', e => /Balsamico-Gurkensalat \(kalt\)/.test(e.textContent)), 'Gurkensalat bei Mac & Cheese und Pizza');
+  ok(!!(await page.$('[data-route="r/x-winter-obstsalat-mit-vanille-skyr"]')), 'Obstsalat bei Süßes');
   // Hygiene: rohes Hähnchen kommt in jedem Rezept als Letztes aufs Brett
   for (const rid of ['m-maccheese', 'm-burrito', 'm-gyros-bowl', 'm-tomaten-pasta']) {
     const late = await page.$eval(`[data-route="r/${rid}"] ol.steps`, ol => {
