@@ -1,4 +1,4 @@
-"""Ernährungsplan, Wochenplan 6.17 (Datenteil).
+"""Ernährungsplan, Wochenplan 6.18 (Datenteil).
 Quellen: plan_src (Küchen-Grundlagen, Airfryer-Technik), mahlzeiten6.html (Rezepte, Woche, Einkauf), suesses4.html."""
 import re, sys, html, json
 from bs4 import BeautifulSoup
@@ -40,7 +40,7 @@ NUT = {  # kcal, Protein je 100 g
  'HON':(305,0.4),'SENF':(100,6),'ZIT':(30,0.5),'KOK':(90,0.9),'EMUS':(600,25),'BEER':(40,1.0),'KAK':(350,20),'KICH':(340,19),
  'RH':(210,20),'SKY':(63,11),'MIL':(47,3.4),'PAR':(398,33),'MOZ':(160,19.5),'KAE':(360,25),'FETA':(265,16),'HUE':(100,12.5),
  'TOR':(310,8.5),'SEE':(75,17),'KID':(105,7.5),'MAIS':(85,2.8),'BRK':(34,3),'CHA':(22,3),'WAL':(690,15),'BUT':(740,0.7),
- 'BAL':(90,0.5),'SPI':(20,2.5),'VZ':(395,0),'HAL':(320,21),'KIE':(125,7)}
+ 'BAL':(90,0.5),'SPI':(20,2.5),'VZ':(395,0),'HAL':(320,21),'KIE':(125,7),'MOZV':(245,18)}
 NUT_ST = {'EI':(78,7),'BAN':(106,1.3),'APF':(72,0.6),'BRO':(138,5.4)}  # je Stück
 
 def nutrition(spec):
@@ -250,10 +250,10 @@ _slots = [("Frühstück", f'{len(meals["frueh"])} Varianten', "morgens", meals["
           ("Abend-Shake", f'{len(meals["abend"])} Shakes mit je 4 Sorten', "abends", meals["abend"])]
 _rows = "".join(f'<tr><td><strong>{n}</strong>, {v}</td><td>{w}</td><td class="n">{rng([num(x["kcal"]) for x in L])}</td>'
                 f'<td class="n">{rng([num(x["prot"]) for x in L], 0, " g")}</td></tr>' for n, v, w, L in _slots)
-tag_sub = "Drei Slots, jeder mit Auswahl. Die Varianten in einem Slot haben ähnlich viele Kalorien, deshalb kannst du tauschen, ohne nachzurechnen."
+tag_sub = "Drei Slots, jeder mit Auswahl. Frühstück und Shakes liegen nah beieinander, beim Mittagessen schwanken die Kalorien stärker."
 tag_html = (f'<div class="tblwrap"><table class="tbl"><thead><tr><th>Slot</th><th>Wann</th><th class="n">kcal</th><th class="n">Protein</th></tr></thead>'
             f'<tbody>{_rows}<tr class="total"><td>Tag im Wochenvorschlag</td><td></td><td class="n">{rng(wk_k)}</td><td class="n">{rng(wk_p, 0, " g")}</td></tr></tbody></table></div>'
-            '<p class="note">Die Burrito-Reispfanne liegt wegen der 125 g Reis am höchsten. Wer sich an den Wochenvorschlag hält, muss nichts rechnen. '
+            '<p class="note">Mac &amp; Cheese und die Wrap-Pizza liegen mit Salat und Mozzarella bei gut 1.000 kcal am höchsten, die Tomaten-Feta-Pasta am niedrigsten. Wer sich an den Wochenvorschlag hält, muss nichts rechnen. '
             f'<strong>Der Abend-Shake</strong> bringt mit 500 g Magerquark allein rund {de(slot_avg[2][1])} g Protein. Damit kommst du im Schnitt auf {de(avg_p)} g am Tag. '
             'Das ist mehr als nötig, für gesunde Nieren aber kein Problem, wenn du über den Tag genug trinkst.</p>')
 
@@ -295,7 +295,7 @@ airfryer = info_section("Airfryer")
 vitamine = ("Ehrliche Bilanz für Frühstück, Mittagessen und Abend-Shake. Calcium, B12, Folat und Zink sind gut gedeckt. Knapp sind Vitamin A, Ballaststoffe, Eisen, Kalium, Vitamin E und Omega-3, bei Jod und Vitamin D musst du nachhelfen.",
  '<div class="tblwrap"><table class="tbl"><thead><tr><th>Nährstoff</th><th>Stand</th><th>Woher im Plan</th></tr></thead><tbody>'
  '<tr><td>Vitamin C</td><td><span class="pill ok">gedeckt</span></td><td>Paprika, Tomaten, Brokkoli, Beeren und Zitronen</td></tr>'
- '<tr><td>Calcium</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Käse, Halloumi und Milch bringen rund 1.700 mg am Tag. Das ist viel, liegt aber deutlich unter der Obergrenze von 2.500 mg</td></tr>'
+ '<tr><td>Calcium</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Käse, Halloumi und Milch bringen rund 1.800 mg am Tag. Das ist viel, liegt aber deutlich unter der Obergrenze von 2.500 mg</td></tr>'
  '<tr><td>Vitamin B12</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Milch, Eier und Käse, mehr als das Doppelte des Bedarfs</td></tr>'
  '<tr><td>B-Vitamine gesamt</td><td><span class="pill ok">gedeckt</span></td><td>Haferflocken, Vollkornbrot, Quark, Milch, Hähnchen und Kichererbsen</td></tr>'
  '<tr><td>Folat</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Tomaten, Paprika, Vollkornbrot, Eier, Brokkoli, Beeren und Bohnen</td></tr>'
@@ -351,11 +351,11 @@ shop_note = (f'<p class="note"><strong>Beim ersten Einkauf rund {de(first_buy)} 
              '<p class="note"><strong>Zwei echte Sparhebel:</strong> Hähnchen und Halloumi im Angebot kaufen und einfrieren. '
              'Und Skyr und Quark gibt es oft im Angebot, ungeöffnet halten sie mehrere Wochen.</p>')
 
-# ======================= Oberfläche im Apple-Stil (Wochenplan 6.17) =======================
+# ======================= Oberfläche im Apple-Stil (Wochenplan 6.18) =======================
 # Wird an den Datenteil (build6_data.py) angehängt. Rezepte, Mengen und Texte kommen aus den Quellen.
 from collections import defaultdict
 
-VERSION = "Wochenplan 6.17"
+VERSION = "Wochenplan 6.18"
 ICON_B64 = open("icon180.b64").read().strip()
 kueche = (kueche[0].replace("jede Anleitung weiter unten", "jede Anleitung in den Rezepten"), kueche[1], kueche[2])
 

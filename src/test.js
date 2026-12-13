@@ -11,7 +11,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   page.on('pageerror', e => errs.push(e.message));
   await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('ep3-shop', JSON.stringify({'0': true, '5': true, '12': true})); sessionStorage.setItem('seeded', '1'); } });
   await page.goto(FILE);
-  ok((await page.textContent('#shopCount')) === '0 von 60', 'Alte Index-Häkchen werden ignoriert');
+  ok((await page.textContent('#shopCount')) === '0 von 61', 'Alte Index-Häkchen werden ignoriert');
   ok(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ep3-shop'))).length) === 0, 'Alte Index-Häkchen werden aufgeräumt');
   const vis = async () => page.evaluate(() => { const p = [...document.querySelectorAll('.page')].filter(x => !x.hidden); return p.map(x => x.getAttribute('data-route')).join(','); });
   const cur = async () => page.evaluate(() => { const a = document.querySelector('.tabbar [aria-current="page"]'); return a && a.getAttribute('data-tab'); });
@@ -79,7 +79,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   // Einkauf
   await page.click('.tabbar [data-tab="einkauf"]');
   for (const i of [0, 3, 7, 20]) await page.locator('label.ck').nth(i).click();
-  ok((await page.textContent('#shopCount')) === '4 von 60', 'Einkauf 4 von 60');
+  ok((await page.textContent('#shopCount')) === '4 von 61', 'Einkauf 4 von 61');
   ok((await page.$$eval('.ck.done', x => x.length)) === 4, '4 Einträge durchgestrichen');
   await page.click('#hideDone');
   ok((await page.$$eval('.ck.done', x => x.filter(e => e.offsetParent !== null).length)) === 0, 'Erledigte ausgeblendet');
@@ -90,12 +90,12 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   await page.reload();
   await page.waitForTimeout(150);
   ok(await vis() === 'einkauf', 'Reload bleibt auf Einkauf');
-  ok((await page.textContent('#shopCount')) === '4 von 60', 'Einkauf nach Reload gespeichert');
+  ok((await page.textContent('#shopCount')) === '4 von 61', 'Einkauf nach Reload gespeichert');
   ok(await page.evaluate(() => document.getElementById('shopLists').classList.contains('hide-done')), 'Ausblenden gespeichert');
   ok(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === th, 'Theme gespeichert (' + th + ')');
   await page.click('#hideDone');
   await page.click('[data-reset="shop"]');
-  ok((await page.textContent('#shopCount')) === '0 von 60', 'Zurücksetzen');
+  ok((await page.textContent('#shopCount')) === '0 von 61', 'Zurücksetzen');
   // Schritte nach Reload + Ablauf
   await page.evaluate(() => { location.hash = 'r/m-maccheese'; });
   await page.waitForTimeout(100);
@@ -135,7 +135,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(!(await page.$('[data-route="r/m-bolognese"]')) && !(await page.$('[data-route="r/m-paprika-hack"]')), 'Bolognese und Hack-Nudeln sind raus');
   ok(!(await page.evaluate(() => /Bolognese|Hack-Nudeln|Rinderhack/.test(document.body.textContent))), 'Keine Reste von Bolognese und Hack-Nudeln');
   ok(!(await page.$('[data-route="r/m-cheeseburger"]')), 'Cheeseburger ist raus');
-  ok(await page.$eval('[data-route="r/m-maccheese"] .r-ing', e => /Gurken-Paprika-Salat \(kalt\)/.test(e.textContent)) && await page.$eval('[data-route="r/m-wrap-pizza"] .r-ing', e => /Balsamico-Gurkensalat \(kalt\)/.test(e.textContent)), 'Gurkensalat bei Mac & Cheese und Pizza');
+  ok(await page.$eval('[data-route="r/m-maccheese"] .r-ing', e => /Gurken-Paprika-Salat mit Mozzarella \(kalt\)/.test(e.textContent)) && await page.$eval('[data-route="r/m-wrap-pizza"] .r-ing', e => /Gurken-Mozzarella-Salat mit Balsamico \(kalt\)/.test(e.textContent)), 'Gurkensalat bei Mac & Cheese und Pizza');
   ok(!!(await page.$('[data-route="r/x-winter-obstsalat-mit-vanille-skyr"]')), 'Obstsalat bei Süßes');
   // Hygiene: rohes Hähnchen kommt in jedem Rezept als Letztes aufs Brett
   for (const rid of ['m-maccheese', 'm-burrito', 'm-gyros-bowl', 'm-tomaten-pasta']) {
