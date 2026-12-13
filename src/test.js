@@ -138,6 +138,8 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(!(await page.$('[data-route="r/f-oats"]')) && !(await page.$('[data-route="r/f-spiegelei"]')), 'Overnight Oats und Spiegelei sind raus');
   ok(!(await page.evaluate(() => /Overnight Oats|Spiegelei|\bOats\b/.test(document.body.textContent))), 'Keine Reste von Oats und Spiegelei');
   ok(!(await page.$eval('[data-route="r/f-ruehrei"] .r-ing', e => /Vollkornbrot|Brot/.test(e.textContent))), 'Rührei ohne Brot');
+  ok(!(await page.evaluate(() => /TK-Mais|450 g/.test(document.querySelector('#pg-einkauf').textContent + document.querySelector('#pg-r-m-burrito').textContent))), 'Packungsgrößen: kein TK-Mais, kein 450-g-Skyr');
+  ok(await page.$eval('#pg-einkauf', e => /3 × 500 g/.test(e.textContent) && /255 g abgetropft/.test(e.textContent) && /285 g abgetropft/.test(e.textContent)), 'Packungsgrößen wie beim Einkauf');
   ok((await page.$$eval('#pg-rezepte .cat[data-cat="fruehstueck"] .rrow', r => r.length)) === 3, 'Frühstück hat 3 Rezepte');
   ok(!(await page.evaluate(() => /Cheeseburger|Pommes|Brötchen|Branntweinessig/.test(document.body.textContent))), 'Keine Reste vom Cheeseburger');
   // Burrito ohne Hähnchen, nur Airfryer

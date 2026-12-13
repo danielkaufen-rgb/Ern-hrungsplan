@@ -1,4 +1,4 @@
-"""Ernährungsplan, Wochenplan 6.14 (Datenteil).
+"""Ernährungsplan, Wochenplan 6.15 (Datenteil).
 Quellen: plan_src (Küchen-Grundlagen, Airfryer-Technik), mahlzeiten6.html (Rezepte, Woche, Einkauf), suesses4.html."""
 import re, sys, html, json
 from bs4 import BeautifulSoup
@@ -318,7 +318,7 @@ SCHNELL = ('<ul class="tricks">'
   '<li><b>Wasserkocher statt Herd.</b> Wasser für Nudeln und Reis immer im Wasserkocher vorkochen. 3 statt 10 Minuten, bis es kocht.</li>'
   '<li><b>Eine Dose für zwei Tage.</b> Die Kichererbsen reichen genau für die beiden Halloumi-Bleche am Montag und Mittwoch. Die offene Dose abgedeckt in den Kühlschrank stellen.</li>'
   '<li><b>Frühstück ohne Vorbereitung.</b> Porridge und Rührei dauern 10 Minuten, die Skyr-Bowl 5. Am Vorabend musst du nichts ansetzen.</li>'
-  '<li><b>Tiefkühlgemüse ohne Schneiden.</b> Brokkoli kocht einfach mit den Nudeln mit, Mais kommt gefroren in die Pfanne.</li>'
+  '<li><b>Gemüse ohne Schneiden.</b> TK-Brokkoli kocht einfach mit den Nudeln mit, Mais kommt abgespült direkt aus der Dose.</li>'
   '<li><b>Ein Topf, eine Pfanne.</b> Das Rührei braucht nur eine Pfanne, Burrito, Pizza und Halloumi-Blech nur den Airfryer, das Porridge nur einen Topf, Mac &amp; Cheese Topf und Pfanne.</li>'
   '<li><b>Der Airfryer arbeitet nebenher.</b> Während Halloumi und Gemüse für den Burrito im Korb rösten, rührst du Bohnencreme, Dip und Salsa an. Dann ist alles gleichzeitig fertig.</li>'
   '<li><b>Portionsweise einfrieren.</b> Hähnchen gleich nach dem Einkauf in Portionen von 100 bis 120 g einfrieren, das Halloumi-Stück für Freitag genauso, und am Vorabend in den Kühlschrank legen. Dann musst du nur noch schneiden.</li>'
@@ -350,11 +350,11 @@ shop_note = (f'<p class="note"><strong>Beim ersten Einkauf rund {de(first_buy)} 
              '<p class="note"><strong>Zwei echte Sparhebel:</strong> Hähnchen und Halloumi im Angebot kaufen und einfrieren. '
              'Und Skyr und Quark gibt es oft im Angebot, ungeöffnet halten sie mehrere Wochen.</p>')
 
-# ======================= Oberfläche im Apple-Stil (Wochenplan 6.14) =======================
+# ======================= Oberfläche im Apple-Stil (Wochenplan 6.15) =======================
 # Wird an den Datenteil (build6_data.py) angehängt. Rezepte, Mengen und Texte kommen aus den Quellen.
 from collections import defaultdict
 
-VERSION = "Wochenplan 6.14"
+VERSION = "Wochenplan 6.15"
 ICON_B64 = open("icon180.b64").read().strip()
 kueche = (kueche[0].replace("jede Anleitung weiter unten", "jede Anleitung in den Rezepten"), kueche[1], kueche[2])
 
