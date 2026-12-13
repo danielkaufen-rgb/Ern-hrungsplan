@@ -1,4 +1,4 @@
-"""Ernährungsplan, Wochenplan 6.12 (Datenteil).
+"""Ernährungsplan, Wochenplan 6.13 (Datenteil).
 Quellen: plan_src (Küchen-Grundlagen, Airfryer-Technik), mahlzeiten6.html (Rezepte, Woche, Einkauf), suesses4.html."""
 import re, sys, html, json
 from bs4 import BeautifulSoup
@@ -40,7 +40,7 @@ NUT = {  # kcal, Protein je 100 g
  'HON':(305,0.4),'SENF':(100,6),'ZIT':(30,0.5),'KOK':(90,0.9),'EMUS':(600,25),'BEER':(40,1.0),'KAK':(350,20),'KICH':(340,19),
  'RH':(210,20),'SKY':(63,11),'MIL':(47,3.4),'PAR':(398,33),'MOZ':(160,19.5),'KAE':(360,25),'FETA':(265,16),'HUE':(100,12.5),
  'TOR':(310,8.5),'SEE':(75,17),'KID':(105,7.5),'MAIS':(85,2.8),'BRK':(34,3),'CHA':(22,3),'WAL':(690,15),'BUT':(740,0.7),
- 'BAL':(90,0.5),'SPI':(20,2.5),'VZ':(395,0),'HAL':(320,21)}
+ 'BAL':(90,0.5),'SPI':(20,2.5),'VZ':(395,0),'HAL':(320,21),'KIE':(125,7)}
 NUT_ST = {'EI':(78,7),'BAN':(106,1.3),'APF':(72,0.6),'BRO':(138,5.4)}  # je Stück
 
 def nutrition(spec):
@@ -180,11 +180,11 @@ wk_p = [num(w["p"]) for w in week]
 avg_k, avg_p = sum(wk_k) / 7, sum(wk_p) / 7
 week_note = (f'Jeder Tag liegt zwischen {de(min(wk_k))} und {de(max(wk_k))} kcal und zwischen {de(min(wk_p))} und {de(max(wk_p))} g Protein, '
              f'im Schnitt {de(avg_k)} kcal und {de(avg_p)} g. Die Tomaten-Feta-Pasta ist der Joker, wenn du ein Mittagessen tauschen willst. '
-             '<strong>Zeitspar-Kombis:</strong> Die Bolognese am Montag doppelt kochen, dann ist der Dienstag in 10 Minuten erledigt. '
+             '<strong>Zeitspar-Kombis:</strong> Eine Dose Kichererbsen reicht genau für die Halloumi-Bleche am Montag und Mittwoch, eine Packung Halloumi für die ganze Woche. '
              'Montag und Dienstag gibt es warmes Porridge, die Overnight Oats für Donnerstag und Freitag setzt du am Mittwochabend an. '
              'Für den Beeren-Shake am Montag und Samstag stellst du die Beeren morgens zum Auftauen in den Kühlschrank. '
              'Was von Champignons, Feta, Halloumi, Gouda, Brot und Bohnen übrig bleibt, frierst du ein. Bei jedem Eintrag der Einkaufsliste steht, wie lange er reicht. '
-             '<strong>Wichtig:</strong> Hähnchen und Hack gleich nach dem Einkauf in Portionen einfrieren, was du nicht in den nächsten 1 bis 2 Tagen brauchst, '
+             '<strong>Wichtig:</strong> Hähnchen gleich nach dem Einkauf in Portionen einfrieren, was du nicht in den nächsten 1 bis 2 Tagen brauchst, '
              'und am Vorabend zum Auftauen in den Kühlschrank legen.')
 
 # ---------- Einkauf ----------
@@ -237,10 +237,10 @@ def info_section(title_start):
 
 ehrlich = ("Was an den alten Rezepten schiefging und was diese Fassung anders macht.",
  '<p><strong>Die alten Rezepte waren auf Nährwerte gebaut, nicht auf Geschmack.</strong> Quark mit Wasser, viele Haferflocken, Nudeln aus ungesalzenem Wasser. Das ist gesund, aber man isst es nicht gern, und dann hält man keinen Plan durch.</p>'
- '<p><strong>Ohne Salz wird es nur mit Käse und Röstaromen richtig lecker.</strong> Darum gibt es jetzt Bolognese mit Parmesan, Mac &amp; Cheese, cremige Paprika-Hack-Nudeln, zwei Burritos und Gyros mit Feta. Das sind Gerichte, die von sich aus herzhaft sind.</p>'
+ '<p><strong>Ohne Salz wird es nur mit Käse und Röstaromen richtig lecker.</strong> Darum gibt es jetzt Mac &amp; Cheese, Wrap-Pizza, knusprigen Halloumi aus dem Airfryer, zwei Burritos und Gyros mit Feta. Das sind Gerichte, die von sich aus herzhaft sind.</p>'
  '<p><strong>Gerichte, die Salz brauchen, sind raus.</strong> Erdnuss-Nudeln leben von Sojasauce, Curry und Dal von viel Salz. Ohne das schmecken sie flach, egal wie viel Zitrone dran ist.</p>'
  '<p><strong>Das Frühstück war zu trocken.</strong> 75 g Haferflocken mit Quark und Wasser sind ein Klumpen. Jetzt sind es 50 g mit Skyr und Milch, über Nacht eingeweicht oder warm als Porridge, am Wochenende gibt es Eier.</p>'
- '<p><strong>Käse und Fleisch kosten etwas.</strong> Käse, Rinderhack, Hähnchen und Skyr sind die teuersten Posten im Einkauf. Das ist der Preis für Essen, das man gerne isst.</p>'
+ '<p><strong>Käse und Fleisch kosten etwas.</strong> Käse, Halloumi, Hähnchen und Skyr sind die teuersten Posten im Einkauf. Das ist der Preis für Essen, das man gerne isst.</p>'
  '<p><strong>Gib ihm zwei bis drei Wochen.</strong> Dein Geschmack gewöhnt sich an weniger Salz. Wenn ein Gericht dann immer noch nicht schmeckt, fliegt es raus.</p>',
  True)
 def rng(vals, dec=0, unit=""):
@@ -253,7 +253,7 @@ _rows = "".join(f'<tr><td><strong>{n}</strong>, {v}</td><td>{w}</td><td class="n
 tag_sub = "Drei Slots, jeder mit Auswahl. Die Varianten in einem Slot haben ähnlich viele Kalorien, deshalb kannst du tauschen, ohne nachzurechnen."
 tag_html = (f'<div class="tblwrap"><table class="tbl"><thead><tr><th>Slot</th><th>Wann</th><th class="n">kcal</th><th class="n">Protein</th></tr></thead>'
             f'<tbody>{_rows}<tr class="total"><td>Tag im Wochenvorschlag</td><td></td><td class="n">{rng(wk_k)}</td><td class="n">{rng(wk_p, 0, " g")}</td></tr></tbody></table></div>'
-            '<p class="note">Die Burrito-Reispfanne und die Paprika-Hack-Nudeln liegen etwas höher als die anderen Mittagessen. Wer sich an den Wochenvorschlag hält, muss nichts rechnen. '
+            '<p class="note">Die Burrito-Reispfanne liegt wegen der 125 g Reis am höchsten. Wer sich an den Wochenvorschlag hält, muss nichts rechnen. '
             f'<strong>Der Abend-Shake</strong> bringt mit 500 g Magerquark allein rund {de(slot_avg[2][1])} g Protein. Damit kommst du im Schnitt auf {de(avg_p)} g am Tag. '
             'Das ist mehr als nötig, für gesunde Nieren aber kein Problem, wenn du über den Tag genug trinkst.</p>')
 
@@ -269,8 +269,8 @@ LECKER = (
  '<h3 class="subhead">Die 7 Regeln für jedes Rezept</h3>'
  '<ol class="rules">'
  '<li><b>Käse ist dein Salz.</b> Parmesan, Feta und Gouda bringen ihre Würze von Natur aus mit, Feta am meisten. Ein Esslöffel frisch geriebener Parmesan macht mehr aus einem Gericht als jedes Gewürz. Am stärksten wirkt Käse obendrauf, weil er dort zuerst auf die Zunge trifft.</li>'
- '<li><b>Braun braten.</b> Hack und Hähnchen in die heiße Pfanne und 2 bis 3 Minuten nicht anfassen. Die braune Kruste ist der Geschmack. Pilze genauso: erst braun braten, dann weiterkochen.</li>'
- '<li><b>Nudeln und Reis in der Soße fertig machen.</b> Nudeln 2 Minuten früher abgießen und in der Soße fertig garen, bei den Paprika-Hack-Nudeln garen sie sogar ganz darin. Den Reisbeutel 2 Minuten früher herausnehmen und den Reis in der Soße fertig garen oder in der Pfanne mit den Bratresten schwenken, nie pur auf den Teller.</li>'
+ '<li><b>Braun braten.</b> Hähnchen in die heiße Pfanne und 2 bis 3 Minuten nicht anfassen. Die braune Kruste ist der Geschmack. Pilze genauso: erst braun braten, dann weiterkochen.</li>'
+ '<li><b>Nudeln und Reis in der Soße fertig machen.</b> Nudeln 2 Minuten früher abgießen und in der Soße fertig garen. Den Reisbeutel 2 Minuten früher herausnehmen und den Reis in der Soße fertig garen oder in der Pfanne mit den Bratresten schwenken, nie pur auf den Teller.</li>'
  '<li><b>Tomatenmark und Gewürze rösten.</b> 1 Minute in heißem Öl, bevor Flüssigkeit dazukommt. Kreuzkümmel, Rauchpaprika und Oregano schmecken dann voll statt staubig.</li>'
  '<li><b>Säure zum Schluss.</b> Zitrone, Balsamico, Senf oder ein Löffel Skyr. Säure macht Essen frisch und würzig, ohne dass es sauer schmeckt.</li>'
  '<li><b>Cremig und knusprig.</b> Geschmolzener Käse, Skyr-Dips, ein knuspriger Burrito, gerösteter Hafer: Jedes Gericht hat etwas Cremiges und etwas mit Biss.</li>'
@@ -287,7 +287,7 @@ LECKER = (
  '<h3 class="subhead">Dein Geschmack gewöhnt sich um</h3>'
  '<p class="note">Wer lange gesalzen gegessen hat, empfindet Essen ohne Salz die ersten Wochen als fad. Das liegt nicht an dir. Studien zu salzarmer Ernährung zeigen, dass sich der Geschmack nach etwa 2 bis 3 Monaten verschiebt. Dann schmeckt dir weniger Salz schon würzig, und stark gesalzenes Essen kommt dir zu salzig vor.</p>'
  '<h3 class="subhead">Ehrlich zu Käse und Salz</h3>'
- '<p class="note">Du gibst nirgends Salz dazu. Käse, Brot, Wraps und Senf enthalten aber von Natur aus oder vom Hersteller etwas Salz. Nach grober Rechnung landest du bei etwa 4 g am Tag. '
+ '<p class="note">Du gibst nirgends Salz dazu. Käse, Brot, Wraps und Senf enthalten aber von Natur aus oder vom Hersteller etwas Salz. Nach grober Rechnung landest du bei etwa 5 g am Tag, vor allem wegen Halloumi und Feta. '
  'Der Richtwert liegt bei 6 g, die meisten in Deutschland essen deutlich mehr. Falls du aus medizinischen Gründen auf Salz verzichtest, sprich die Käsemengen kurz mit deiner Ärztin oder deinem Arzt ab.</p>')
 
 kueche = info_section("Küchen")
@@ -295,20 +295,20 @@ airfryer = info_section("Airfryer")
 vitamine = ("Ehrliche Bilanz für Frühstück, Mittagessen und Abend-Shake. Calcium, B12, Folat und Zink sind gut gedeckt. Knapp sind Vitamin A, Ballaststoffe, Eisen, Kalium, Vitamin E und Omega-3, bei Jod und Vitamin D musst du nachhelfen.",
  '<div class="tblwrap"><table class="tbl"><thead><tr><th>Nährstoff</th><th>Stand</th><th>Woher im Plan</th></tr></thead><tbody>'
  '<tr><td>Vitamin C</td><td><span class="pill ok">gedeckt</span></td><td>Paprika, Tomaten, Brokkoli, Beeren und Zitronen</td></tr>'
- '<tr><td>Calcium</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Käse und Milch bringen rund 1.500 mg am Tag. Das ist viel, liegt aber deutlich unter der Obergrenze von 2.500 mg</td></tr>'
- '<tr><td>Vitamin B12</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Milch, Rindfleisch, Eier und Käse, mehr als das Doppelte des Bedarfs</td></tr>'
- '<tr><td>B-Vitamine gesamt</td><td><span class="pill ok">gedeckt</span></td><td>Haferflocken, Vollkornbrot, Quark, Milch, Hähnchen und Rindfleisch</td></tr>'
+ '<tr><td>Calcium</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Käse, Halloumi und Milch bringen rund 1.700 mg am Tag. Das ist viel, liegt aber deutlich unter der Obergrenze von 2.500 mg</td></tr>'
+ '<tr><td>Vitamin B12</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Milch, Eier und Käse, mehr als das Doppelte des Bedarfs</td></tr>'
+ '<tr><td>B-Vitamine gesamt</td><td><span class="pill ok">gedeckt</span></td><td>Haferflocken, Vollkornbrot, Quark, Milch, Hähnchen und Kichererbsen</td></tr>'
  '<tr><td>Folat</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Tomaten, Paprika, Vollkornbrot, Eier, Brokkoli, Beeren und Bohnen</td></tr>'
- '<tr><td><strong>Vitamin A</strong></td><td><span class="pill warn">knapp</span></td><td>Karotten, rote Paprika und Brokkoli, dazu Käse, Eier und Butter bringen knapp zwei Drittel. Fix: eine Karotte am Tag, roh oder gerieben ins Mittagessen</td></tr>'
- '<tr><td><strong>Ballaststoffe</strong></td><td><span class="pill warn">knapp</span></td><td>rund 22 g am Tag aus Haferflocken, Vollkornbrot, Bohnen, Beeren, Gemüse und Obst, empfohlen sind 30 g. Fix: 1 Esslöffel geschroteter Leinsamen in den Shake, dazu die Karotte</td></tr>'
- '<tr><td><strong>Eisen und Zink</strong></td><td><span class="pill warn">knapp</span></td><td>Zink ist gedeckt, Eisen kommt auf knapp neun Zehntel: Rindfleisch, Haferflocken, Kakao, Vollkornbrot, Eier und Bohnen. Fix: 1 Esslöffel Kürbiskerne über die Oats</td></tr>'
- '<tr><td><strong>Kalium und Magnesium</strong></td><td><span class="pill warn">knapp</span></td><td>Magnesium ist gedeckt, Kalium kommt auf gut neun Zehntel: Quark, Bananen, passierte Tomaten, Haferflocken, Kakao und Bohnen. Fix: der Bananen-Shake öfter, eine Banane bringt gut 400 mg</td></tr>'
+ '<tr><td><strong>Vitamin A</strong></td><td><span class="pill warn">knapp</span></td><td>Rote Paprika und Brokkoli, dazu Käse, Halloumi, Eier und Butter bringen gut die Hälfte. Fix: eine Karotte am Tag, roh als Snack oder gerieben in die Salsa</td></tr>'
+ '<tr><td><strong>Ballaststoffe</strong></td><td><span class="pill warn">knapp</span></td><td>rund 24 g am Tag aus Haferflocken, Vollkornbrot, Bohnen, Kichererbsen, Beeren, Gemüse und Obst, empfohlen sind 30 g. Fix: 1 Esslöffel geschroteter Leinsamen in den Shake, dazu die Karotte</td></tr>'
+ '<tr><td><strong>Eisen und Zink</strong></td><td><span class="pill warn">knapp</span></td><td>Zink ist gedeckt, Eisen kommt ohne Rindfleisch auf gut acht Zehntel: Haferflocken, Kakao, Vollkornbrot, Eier, Bohnen und Kichererbsen. Fix: 1 Esslöffel Kürbiskerne über die Oats</td></tr>'
+ '<tr><td><strong>Kalium und Magnesium</strong></td><td><span class="pill warn">knapp</span></td><td>Magnesium ist gedeckt, Kalium kommt auf gut acht Zehntel: Quark, Bananen, Haferflocken, Kakao, Bohnen und Kichererbsen. Fix: der Bananen-Shake öfter, eine Banane bringt gut 400 mg</td></tr>'
  '<tr><td><strong>Vitamin E</strong></td><td><span class="pill warn">knapp</span></td><td>Rapsöl, Paprika, Tomaten und Eier bringen knapp die Hälfte. Fix: 1 Esslöffel Sonnenblumenkerne oder gehackte Mandeln über die Oats</td></tr>'
  '<tr><td><strong>Jod</strong></td><td><span class="pill warn">Lücke</span></td><td>Ohne Jodsalz und ohne Seefisch die größte Lücke im Plan. Quark, Milch, Skyr, Käse und Eier bringen gut ein Drittel des Bedarfs. Fix: ein Jodpräparat, vorher mit Ärztin oder Arzt absprechen, oder ab und zu eine Portion Seelachs</td></tr>'
  '<tr><td><strong>Omega-3</strong></td><td><span class="pill warn">knapp</span></td><td>Walnüsse und Rapsöl liefern genug pflanzliches Omega-3, es fehlen die Fischfette EPA und DHA. Fix: ab und zu eine Portion Lachs, zum Beispiel 12 Minuten bei 200 °C im Airfryer</td></tr>'
  '<tr><td><strong>Vitamin D</strong></td><td><span class="pill warn">Lücke</span></td><td>Nicht über Essen lösbar, gilt in Deutschland von Oktober bis März für fast alle. Ein Präparat mit 1.000 IE kostet unter 5 € für sechs Monate</td></tr>'
  '</tbody></table></div>'
- '<p class="note">Unterm Strich: Seit die Snacks raus sind, fehlen vor allem Karotten und Vollkorn. Eine Karotte am Tag und ein Löffel Leinsamen im Shake schließen die größten Lücken, Jod und Vitamin D behältst du im Blick.</p>')
+ '<p class="note">Unterm Strich: Am meisten fehlen Karotten, sie stehen in keinem Rezept mehr. Eine Karotte am Tag und ein Löffel Leinsamen im Shake schließen die größten Lücken, Jod und Vitamin D behältst du im Blick.</p>')
 footer = ("Nährwerte gerundet, berechnet auf Basis von Standardwerten für rohe Zutaten. Abweichungen von drei bis fünf Prozent sind normal und für deine Zielwerte ohne Bedeutung. "
           "Herdstufen beziehen sich auf eine 9er-Skala bei Ceran oder Gas, bei Induktion jeweils eine Stufe weniger. "
           "Der Plan ist auf einen gesunden Erwachsenen mit normalem Aktivitätsniveau ausgelegt. Wenn du länger als ein paar Monate so isst oder Vorerkrankungen hast, lohnt sich einmal der Blick "
@@ -316,12 +316,12 @@ footer = ("Nährwerte gerundet, berechnet auf Basis von Standardwerten für rohe
 
 SCHNELL = ('<ul class="tricks">'
   '<li><b>Wasserkocher statt Herd.</b> Wasser für Nudeln und Reis immer im Wasserkocher vorkochen. 3 statt 10 Minuten, bis es kocht.</li>'
-  '<li><b>Einmal kochen, zweimal essen.</b> Die Bolognese am Montag doppelt kochen. Am Dienstag nur Nudeln kochen und die Soße 5 Minuten aufwärmen.</li>'
+  '<li><b>Eine Dose für zwei Tage.</b> Die Kichererbsen reichen genau für die beiden Halloumi-Bleche am Montag und Mittwoch. Die offene Dose abgedeckt in den Kühlschrank stellen.</li>'
   '<li><b>Frühstück am Vorabend.</b> Overnight Oats für zwei Tage auf einmal ansetzen, das dauert 5 Minuten.</li>'
   '<li><b>Tiefkühlgemüse ohne Schneiden.</b> Brokkoli kocht einfach mit den Nudeln mit, Mais kommt gefroren in die Pfanne.</li>'
-  '<li><b>Ein Topf, eine Pfanne.</b> Spiegelei, Rührei und die Paprika-Hack-Nudeln brauchen nur eine Pfanne, der Halloumi-Burrito nur den Airfryer, das Porridge nur einen Topf, Mac &amp; Cheese Topf und Pfanne.</li>'
+  '<li><b>Ein Topf, eine Pfanne.</b> Spiegelei und Rührei brauchen nur eine Pfanne, Burrito, Pizza und Halloumi-Blech nur den Airfryer, das Porridge nur einen Topf, Mac &amp; Cheese Topf und Pfanne.</li>'
   '<li><b>Der Airfryer arbeitet nebenher.</b> Während Halloumi und Gemüse für den Burrito im Korb rösten, rührst du Bohnencreme, Dip und Salsa an. Dann ist alles gleichzeitig fertig.</li>'
-  '<li><b>Fleisch portionsweise einfrieren.</b> Hähnchen und Hack gleich nach dem Einkauf in Portionen von 100 bis 125 g einfrieren und am Vorabend in den Kühlschrank legen. Dann musst du nur noch schneiden.</li>'
+  '<li><b>Portionsweise einfrieren.</b> Hähnchen gleich nach dem Einkauf in Portionen von 100 bis 120 g einfrieren, das Halloumi-Stück für Freitag genauso, und am Vorabend in den Kühlschrank legen. Dann musst du nur noch schneiden.</li>'
   '</ul>')
 
 def info_card(icon, title, sub_, content, is_callout=False):
@@ -337,7 +337,7 @@ def slot_row(dot, name, kcal, prot, target):
             f'<span class="hv num">{kcal} <small>kcal</small></span><span class="hp num">{prot} Protein</span></a>')
 
 fk = [num(r["kcal"]) for r in meals["frueh"]]
-VORRAT_PRO_WOCHE = 15.35  # geschätzter Verbrauch aus Vorrat und Gewürzen pro Woche
+VORRAT_PRO_WOCHE = 15.50  # geschätzter Verbrauch aus Vorrat und Gewürzen pro Woche
 cost_week = weekly + VORRAT_PRO_WOCHE
 cost_day = round(cost_week / 7, 1)
 COST_WEEK_S, COST_DAY_S = de(cost_week), de(cost_day, 2)
@@ -345,16 +345,16 @@ shop_note = (f'<p class="note"><strong>Beim ersten Einkauf rund {de(first_buy)} 
              f'Danach kaufst du jede Woche nur „Jede Woche frisch“ für etwa {de(weekly)} € und vom Vorrat, was leer ist. '
              f'<strong>Echte Kosten: etwa {COST_WEEK_S} € pro Woche, also rund {COST_DAY_S} € am Tag.</strong> '
              'Das meiste Geld steckt in Quark, Skyr, Käse und Fleisch, also genau in dem, was den Geschmack und das Protein bringt.</p>'
-             '<p class="note"><strong>Frisch halten:</strong> Hähnchen und Hack gleich nach dem Einkauf in Portionen einfrieren, was du nicht in den nächsten 1 bis 2 Tagen brauchst. '
+             '<p class="note"><strong>Frisch halten:</strong> Hähnchen gleich nach dem Einkauf in Portionen einfrieren, was du nicht in den nächsten 1 bis 2 Tagen brauchst. '
              'Was du nicht in 4 Tagen aufbrauchst, frierst du ein: Bohnen, passierte Tomaten, Champignons, Feta, Halloumi, Gouda, Brot und Wraps. Bei jedem Eintrag steht, wie lange er reicht.</p>'
-             '<p class="note"><strong>Zwei echte Sparhebel:</strong> Hähnchen und Hack nur im Angebot kaufen und einfrieren. '
+             '<p class="note"><strong>Zwei echte Sparhebel:</strong> Hähnchen und Halloumi im Angebot kaufen und einfrieren. '
              'Und Skyr und Quark gibt es oft im Angebot, ungeöffnet halten sie mehrere Wochen.</p>')
 
-# ======================= Oberfläche im Apple-Stil (Wochenplan 6.12) =======================
+# ======================= Oberfläche im Apple-Stil (Wochenplan 6.13) =======================
 # Wird an den Datenteil (build6_data.py) angehängt. Rezepte, Mengen und Texte kommen aus den Quellen.
 from collections import defaultdict
 
-VERSION = "Wochenplan 6.12"
+VERSION = "Wochenplan 6.13"
 ICON_B64 = open("icon180.b64").read().strip()
 kueche = (kueche[0].replace("jede Anleitung weiter unten", "jede Anleitung in den Rezepten"), kueche[1], kueche[2])
 
@@ -418,8 +418,8 @@ CATS = [
       intro=f'Warmes Porridge und Overnight Oats für die Wochentage, Spiegelei und Rührei fürs Wochenende, die Skyr-Bowl für Morgen ohne Vorbereitung. Alle liegen bei {de(min(fk))} bis {de(max(fk))} kcal, du kannst also jederzeit tauschen.',
       filters=[]),
  dict(id="mittagessen", name="Mittagessen", seg="Mittag", color="green", items=meals["mittag"], avg=SA[1],
-      intro="Nudeln, Reis und Burrito: Jedes Gericht hat Käse oder kräftige Röstaromen, damit es ohne Salz schmeckt. Die Tomaten-Feta-Pasta ist der Joker, wenn du ein Mittagessen tauschen willst.",
-      filters=[("pasta", "Nudeln"), ("rice", "Reis"), ("hand", "Wrap")]),
+      intro="Nudeln, Reis und drei Gerichte nur aus dem Airfryer: Jedes hat Käse oder kräftige Röstaromen, damit es ohne Salz schmeckt. Die Tomaten-Feta-Pasta ist der Joker, wenn du ein Mittagessen tauschen willst.",
+      filters=[("pasta", "Nudeln"), ("rice", "Reis"), ("hand", "Airfryer")]),
  dict(id="shakes", name="Abend-Shakes", seg="Shakes", color="indigo", items=meals["abend"], avg=SA[2],
       intro='Jeden Abend 500 g Magerquark aus dem Shaker, das sind rund 70 g Protein. Vier Shakes mit je vier Sorten, jeder in 5 Minuten fertig. Du brauchst einen Shaker mit 1 Liter, in einen kleineren passt die halbe Menge zweimal hintereinander.',
       filters=[]),
