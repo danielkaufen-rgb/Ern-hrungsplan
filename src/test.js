@@ -79,7 +79,9 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   // Einkauf
   await page.click('.tabbar [data-tab="einkauf"]');
   const groupsShown = () => page.$$eval('#shopLists .sg', s => s.filter(x => x.offsetParent !== null).map(x => x.querySelector('h2').textContent).join());
-  ok(await groupsShown() === 'Jede Woche', 'Einkauf startet mit „Diese Woche“');
+  await page.waitForFunction(() => !document.getElementById('pg-einkauf').hidden);
+  const g0 = await groupsShown();
+  ok(g0 === 'Jede Woche', 'Einkauf startet mit „Diese Woche“ ' + g0 + ' ' + await page.evaluate(() => location.hash + ' ' + localStorage.getItem('ep-shop-view')));
   for (const i of [0, 3, 7]) await page.locator('label.ck').nth(i).click();
   ok((await page.textContent('#shopCount')) === '3 von 13', 'Diese Woche: 3 von 13');
   await page.click('#shopSeg [data-view="vorrat"]');
@@ -257,6 +259,71 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
     });
     ok(bad2.length === 0, `Layout ${w} px: keine Umbrüche, kein Überlauf ` + bad2.slice(0, 5).join(' | '));
     await lctx.close();
+  }
+
+  // 6.20: Bestand
+  {
+    const sctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const sp = await sctx.newPage();
+    const errs = []; sp.on('pageerror', e => errs.push(e.message));
+    const at = async (d, h) => { await sp.clock.setFixedTime(new Date(d + 'T12:00:00')); await sp.goto('about:blank'); await sp.goto(FILE + '#' + h); await sp.waitForTimeout(30); };
+    const q = c => sp.evaluate(c => JSON.parse(localStorage.getItem('ep-stock')).q[c], c);
+    const box = i => sp.locator(`#shopLists input[data-i="${i}"]`);
+    const id = c => sp.evaluate(c => STOCK.items.find(m => m.c === c).i, c);
+    await at('2026-12-29', 'bestand');
+    ok(await sp.isVisible('#stockPane') && !(await sp.isVisible('#shopPane')), 'Bestand: #bestand öffnet die Ansicht');
+    await sp.click('[data-start="1"]');
+    const nud = await q('NUD');
+    ok(nud === 500, 'Bestand: Start mit einem normalen Einkauf');
+    await at('2026-12-29', 'heute');
+    const btn = sp.locator('#pg-heute .mealrow .cook').nth(1);
+    await btn.click();
+    ok((await q('NUD')) < nud, 'Bestand: Gekocht zieht die Nudeln ab');
+    await at('2026-12-29', 'r/m-tomaten-pasta');
+    ok((await sp.locator('.page:not([hidden]) .cookbtn').getAttribute('aria-pressed')) === 'true', 'Bestand: Rezeptseite kennt den Haken von Heute');
+    await at('2026-12-29', 'heute');
+    await btn.click();
+    ok((await q('NUD')) === nud, 'Bestand: Rückgängig bringt die Nudeln zurück');
+    await at('2026-12-29', 'bestand');
+    await sp.fill('#stockPane input[data-c="HF"]', '0'); await sp.press('#stockPane input[data-c="HF"]', 'Tab');
+    ok((await q('HF')) === 0, 'Bestand: Menge lässt sich eintippen');
+    await sp.click('[data-shopv="woche"], #shopSeg [data-v="woche"], .seg button:has-text("Diese Woche")');
+    const hf = box(await id('HF'));
+    await hf.evaluate(e => e.click());
+    ok((await q('HF')) === 1000, 'Bestand: Haferflocken werden doppelt nachgekauft und gebucht');
+    await hf.evaluate(e => e.click());
+    ok((await q('HF')) === 0, 'Bestand: Haken weg nimmt den Einkauf zurück');
+    // Sechs Wochen nur nach der App einkaufen (samstags) und alles kochen: nie darf etwas fehlen
+    const short = [];
+    const cookDay = () => sp.evaluate(() => {
+      const out = [];
+      [...document.querySelectorAll('#pg-heute .js-today .cook, #pg-heute .cook')].forEach(b => {
+        const before = JSON.parse(localStorage.getItem('ep-stock')).q, k = b.dataset.cookkey, slot = +k.split(':')[1];
+        if (b.getAttribute('aria-pressed') === 'true') return;
+        const d = new Date(), w = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2024, 0, 1)) / 6048e5) % 2 === 0 ? 1 : 0;
+        STOCK.plan[w][(d.getDay() + 6) % 7][slot].split(',').forEach(x => { const [c, n] = x.split(':'); if (c in before && before[c] < +n - 0.021 * (STOCK.items.find(m => m.c === c).one)) out.push(k + ' ' + c + ' ' + before[c] + '<' + n); });
+        b.click();
+      });
+      return out;
+    });
+    const buy = () => sp.evaluate(() => { let n = 0; document.querySelectorAll('#shopLists .ck:not([hidden]) input').forEach(b => { if (!b.checked && !b.closest('.sg').hidden) { b.click(); n++; } }); return n; });
+    await sp.evaluate(() => localStorage.clear());
+    await at('2027-01-02', 'bestand'); await sp.click('[data-start="0"]');
+    let bought = [], negative = 0;
+    for (let i = 0; i < 44; i++) {
+      const d = new Date(Date.UTC(2027, 0, 2 + i)), iso = d.toISOString().slice(0, 10);
+      if (d.getUTCDay() === 6) { await at(iso, 'einkauf'); await sp.click('.seg button:has-text("Diese Woche")'); bought.push(await buy()); }
+      await at(iso, 'heute');
+      short.push(...await cookDay());
+      negative += await sp.evaluate(() => Object.values(JSON.parse(localStorage.getItem('ep-stock')).q).filter(v => v < 0).length);
+    }
+    ok(short.length === 0, 'Bestand: 6 Wochen ohne Lücke ' + short.slice(0, 6).join(' | '));
+    ok(negative === 0, 'Bestand: nie negative Mengen');
+    ok(bought.slice(1).every(n => n > 5 && n < 40), 'Bestand: Einkäufe je Woche ' + bought.join(','));
+    const end = await sp.evaluate(() => { const s = JSON.parse(localStorage.getItem('ep-stock')).q; return STOCK.items.filter(m => s[m.c] > 2.2 * m.full).map(m => m.c + ' ' + s[m.c]); });
+    ok(end.length === 0, 'Bestand: nichts häuft sich an ' + end.join(' | '));
+    ok(errs.length === 0, 'Bestand: keine JS-Fehler ' + errs.slice(0, 2).join(' | '));
+    await sctx.close();
   }
 
   // Ohne JavaScript (Datei-Vorschau auf iPhone, iPad und Mac): Navigation per :target

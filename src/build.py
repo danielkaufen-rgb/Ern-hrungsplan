@@ -1,4 +1,4 @@
-"""Ernährungsplan, Wochenplan 6.19 (Datenteil).
+"""Ernährungsplan, Wochenplan 6.20 (Datenteil).
 Quellen: plan_src (Küchen-Grundlagen, Airfryer-Technik), mahlzeiten6.html (Rezepte, Woche, Einkauf), suesses4.html."""
 import re, sys, html, json
 from bs4 import BeautifulSoup
@@ -253,12 +253,21 @@ PACK = {
  "GUR": ("Salatgurke", 350), "PAP": ("Paprika, rot", 450), "BAN": ("Bananen, lose", 6), "APF": ("Äpfel, lose", 1), "BEER": ("K-Classic TK-Beerenmischung", 600),
  "PAR": ("Grana Padano, am Stück", 200), "KAE": ("K-Classic Gouda, gerieben", 250), "FETA": ("Feta", 200), "VKB": ("K-Classic Vollkornbrot", 500), "TOR": ("K-Classic Tortilla Wraps", 720),
  "CHA": ("Champignons, weiß", 250), "OEL": ("Olivenöl, nativ extra", 460), "WAL": ("K-Classic Walnusskerne", 200), "VZ": ("K-Bio Vanillezucker mit Bourbon-Vanille", 32),
- "KAK": ("Backkakao, stark entölt, ungesüßt", 125), "BUT": ("K-Classic Butter", 250), "ZIT": ("Zitronen, unbehandelt", 200), "BRK": ("K-Classic TK-Brokkoli", 750),
- "REIS": ("K-Classic Langkornreis im Kochbeutel", 500), "HF": ("K-Classic Haferflocken", 500), "ZW": ("K-Classic Zwiebeln", 1000), "MAIS": ("K-Classic Gemüsemais", 285),
- "TM": ("Tomatenmark, 2-fach konzentriert", 200), "PAS": ("K-Classic Passierte Tomaten", 1000), "KID": ("K-Classic Kidneybohnen", 510), "KIE": ("K-Classic Kichererbsen", 480),
- "STAE": ("K-Classic Speisestärke", 400), "NUD": ("K-Classic Nudeln, z. B. Penne oder Spaghetti", 500), "HON": ("K-Classic Blütenhonig", 500), "ZUC": ("K-Classic Zucker", 1000),
+ "KAK": ("Backkakao, stark entölt, ungesüßt", 250), "BUT": ("K-Classic Butter", 250), "ZIT": ("Zitronen, unbehandelt", 200), "BRK": ("K-Classic TK-Brokkoli", 1500),
+ "REIS": ("K-Classic Langkornreis im Kochbeutel", 1000), "HF": ("K-Classic Haferflocken", 1000), "ZW": ("K-Classic Zwiebeln", 1000), "MAIS": ("K-Classic Gemüsemais", 570),
+ "TM": ("Tomatenmark, 2-fach konzentriert", 400), "PAS": ("K-Classic Passierte Tomaten", 2000), "KID": ("K-Classic Kidneybohnen", 1020), "KIE": ("K-Classic Kichererbsen", 960),
+ "STAE": ("K-Classic Speisestärke", 400), "NUD": ("K-Classic Nudeln, z. B. Penne oder Spaghetti", 1000), "HON": ("K-Classic Blütenhonig", 500), "ZUC": ("K-Classic Zucker", 1000),
  "BAL": ("Aceto Balsamico di Modena", 500), "SENF": ("Senf, mittelscharf", 200),
 }
+# ---------- Bestand (app.js rechnet damit im Browser) ----------
+# Einzelpackung in g, ml oder Stück; fehlt ein Kürzel, ist die Menge aus PACK eine einzige Packung
+ONE = dict(SKY=500, QK=500, MIL=1000, TOM=250, PAP=150, BAN=1, APF=1, BEER=300, TOR=360, KAK=125, BRK=750, REIS=500, HF=500, MAIS=285,
+           TM=200, PAS=500, KID=255, KIE=240, NUD=500)
+# Anzeige in anderen Einheiten: (Einheit, g pro Einheit)
+SHOW = dict(EI=("Stück", 1), BAN=("Stück", 1), APF=("Stück", 1), PAP=("Stück", 150), TOR=("Stück", 60), ZIT=("Stück", 40), VZ=("Päckchen", 8),
+            REIS=("Beutel", 125), MIL=("ml", 1), BAL=("ml", 1))
+DOUBLE = {"KAK", "BRK", "REIS", "HF", "MAIS", "TM", "PAS", "KID", "KIE", "NUD", "BEER"}  # Haltbares: doppelt auf Vorrat
+NO_COUNT = {"OEL"}  # Oliven- und Rapsöl teilen sich ein Kürzel, sie laufen wie Gewürze als „da“ oder „leer“
 SPICE = dict(frueh=.03, mittag=.12, abend=.02)  # Gewürze, Kräuter und Aroma pro Portion, geschätzt
 _price = {it[0]: price(it[-1]) for g in groups for it in g["items"]}
 UNIT = {c: _price[name] / amount for c, (name, amount) in PACK.items()}
@@ -418,13 +427,14 @@ shop_note = (f'<p class="note"><strong>Beim ersten Einkauf rund {de(first_buy)} 
              '<p class="note"><strong>Frisch halten:</strong> Kauf das Hähnchen am Wochenende oder am Montag, das Verbrauchsdatum muss mindestens bis Dienstag reichen. Am Dienstag ist die Packung leer. '
              'Was du sonst nicht in 4 Tagen aufbrauchst, frierst du ein: Bohnen, Mais, passierte Tomaten, Champignons, Feta, Gouda, Brot und Wraps. Bei jedem Eintrag steht, wie lange er reicht.</p>'
              '<p class="note"><strong>Zwei echte Sparhebel:</strong> Skyr, Quark und Halloumi gibt es oft im Angebot, ungeöffnet halten sie Wochen. Da lohnt sich ein Vorrat. '
-             'Hähnchen im Angebot nimmst du nur für dieselbe Woche mit.</p>')
+             'Hähnchen im Angebot nimmst du nur für dieselbe Woche mit.</p>'
+             '<p class="note"><strong>Doppelt auf Vorrat:</strong> Nudeln, Reis, Haferflocken, Dosen, passierte Tomaten, Tomatenmark, Kakao, TK-Brokkoli und TK-Beeren. Ist die Hälfte weg, kaufst du nach.</p>')
 
-# ======================= Oberfläche im Apple-Stil (Wochenplan 6.19) =======================
+# ======================= Oberfläche im Apple-Stil (Wochenplan 6.20) =======================
 # Wird an den Datenteil (build6_data.py) angehängt. Rezepte, Mengen und Texte kommen aus den Quellen.
 from collections import defaultdict
 
-VERSION = "Wochenplan 6.19"
+VERSION = "Wochenplan 6.20"
 ICON_B64 = open("icon180.b64").read().strip()
 kueche = (kueche[0].replace("jede Anleitung weiter unten", "jede Anleitung in den Rezepten"), kueche[1], kueche[2])
 
@@ -649,7 +659,7 @@ def recipe_page(r):
     {wz}
     <div class="rcols">
       <div class="r-ing"><h2 class="sh">Zutaten</h2>{ing_blocks(r["rows"])}</div>
-      <div class="r-how"><h2 class="sh">Zubereitung</h2>{steps_html(r["body"], rid)}</div>
+      <div class="r-how"><h2 class="sh">Zubereitung</h2>{steps_html(r["body"], rid)}{"" if is_sweet else f'<div class="cookbox jsonly" data-cook="{rid}"></div>'}</div>
     </div>
   </div>
 </section>'''
@@ -749,8 +759,24 @@ for g in groups:
     view = "woche" if g is groups[0] else "vorrat"
     shop_groups_html += (f'<div class="sg{opt}" data-v="{view}"><div class="sgh"><h2>{E(g["name"])}</h2><span class="num">{de(g["total"], 2)} €</span></div>'
                          f'<p class="sgn">{E(g["note"])}</p><div class="list">{rows_}</div></div>')
-SHOP_VIEWS = [("woche", "Diese Woche"), ("vorrat", "Vorrat"), ("alles", "Alles")]
+SHOP_VIEWS = [("woche", "Diese Woche"), ("vorrat", "Vorrat"), ("alles", "Alles"), ("bestand", "Bestand")]
 shop_seg = "".join(f'<button type="button" role="tab" data-view="{k}" aria-selected="false">{n}</button>' for k, n in SHOP_VIEWS)
+def stock_name(s):
+    return re.sub(r"^K-(Classic|Purland|Favourites|Bio) ", "", s).split(", ")[0]
+stock_items, _coded = [], set()
+for c, (name, amount) in PACK.items():
+    if c in NO_COUNT:
+        continue
+    _coded.add(name)
+    one = ONE.get(c, amount)
+    unit, div = SHOW.get(c, ("g", 1))
+    double = c in DOUBLE
+    full = amount * 2 if c == "BEER" else amount  # Beeren stehen in der Wochengruppe mit der einfachen Menge
+    stock_items.append(dict(c=c, n=stock_name(name), i=slug(name), one=one, u=unit, d=div, full=full, base=full / 2 if double else full, dbl=double,
+                            f=name in _fresh, p=round(_price[name] / (amount / one), 2), w=round((needA.get(c, 0) + needB.get(c, 0)) / 2, 2)))
+stock_flags = [dict(n=stock_name(it[0]), i=slug(it[0])) for g in groups if not g.get("optional") for it in g["items"] if it[0] not in _coded]
+STOCK_JSON = json.dumps(dict(items=stock_items, flags=stock_flags, plan=[[[x["n"] for x in day] for day in p] for p in (planA, planB)],
+                             use={r["id"]: r["sorten"] if len(set(r["sorten"].values())) > 1 else {"": r["n"]} for r in byid.values()}), ensure_ascii=False)
 RING_C = 2 * 3.14159265 * 24
 
 # ---------- Wissen ----------
@@ -844,6 +870,8 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
     <h2 class="gh nojs">Deine Woche</h2>
     <div class="list nojs">{week_links}</div>
     <p class="foot">Laut Wochenvorschlag. Im Schnitt sind es {de(avg_k)} kcal und {de(avg_p)} g Protein am Tag, die Woche kostet rund {COST_DAY_S} € pro Tag.</p>
+    <h2 class="gh jsonly">Vorräte</h2>
+    <div class="list jsonly">{row_link("#bestand", "📦", "blue", "Bestand", "Was du zu Hause hast und wie lange es noch reicht")}</div>
     <h2 class="gh">Gut zu wissen</h2>
     <div class="list">
       {row_link("#w/lecker-ohne-salz", "✨", "orange", "Lecker ohne Salz", "Warum es tot geschmeckt hat und was jetzt in jedem Rezept anders ist")}
@@ -885,15 +913,18 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
 </section>
 
 <section class="page" id="pg-einkauf" data-route="einkauf" data-title="Einkauf" hidden>
-  {anc("einkauf")}
+  {anc("einkauf")}{anc("bestand")}
   {nav("Einkauf", right=THEME_BTN)}
   <div class="pin">
     <div class="lt"><p class="eyebrow">Kaufland · Richtpreise</p><h1 class="ltitle">Einkauf</h1></div>
     <div class="seg" id="shopSeg" role="tablist" aria-label="Welche Einträge" style="--n:{len(SHOP_VIEWS)}">{shop_seg}<span class="seg-thumb" aria-hidden="true"></span></div>
+    <div id="stockPane" class="jsonly" hidden></div>
+    <div id="shopPane">
     <div class="card pcard">
       <svg class="ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="rg-bg" cx="30" cy="30" r="24"/><circle class="rg-fg" id="shopRing" cx="30" cy="30" r="24" stroke-dasharray="{RING_C:.2f}" stroke-dashoffset="{RING_C:.2f}"/></svg>
       <div class="pc-t"><b class="num" id="shopCount">0 von {n_shop}</b><small id="shopSub">erledigt</small></div>
-      <div class="pc-b"><button type="button" class="btn" id="hideDone" aria-pressed="false">Erledigte ausblenden</button><button type="button" class="btn red" data-reset="shop">Zurücksetzen</button></div>
+      <div class="pc-b"><button type="button" class="btn" id="hideDone" aria-pressed="false">Erledigte ausblenden</button><button type="button" class="btn" id="nextWeek" aria-pressed="false" hidden>Nächste Woche dazu</button><button type="button" class="btn red" data-reset="shop">Zurücksetzen</button></div>
+      <p class="pc-n" id="shopFor" hidden></p>
     </div>
     <div class="stats three">
       {stat("1. Einkauf", f"{de(first_buy)}<span> €</span>", "mit Vorrat und Gewürzen")}
@@ -901,9 +932,11 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
       {stat("Pro Tag", f"{COST_DAY_S}<span> €</span>", "echte Kosten")}
     </div>
     <p class="desc">Alles für den Wochenvorschlag, inklusive Gewürze, Senf und Essig. Kaufland-Eigenmarke, Preise sind Richtwerte.</p>
+    <p class="empty" id="allThere" hidden>Alles da, du musst gerade nichts kaufen.</p>
     <div id="shopLists">{shop_groups_html}</div>
     <h2 class="gh">Gut zu wissen</h2>
     <div class="card notes">{shop_note}</div>
+    </div>
   </div>
 </section>
 
@@ -925,6 +958,7 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const WEEK = {json.dumps(WEEK2, ensure_ascii=False)};
+const STOCK = {STOCK_JSON};
 const WECHSEL = {json.dumps([[WECHSEL_A["title"], WECHSEL_A["id"]], [WECHSEL_B["title"], WECHSEL_B["id"]]], ensure_ascii=False)};
 {JS}
 </script>
