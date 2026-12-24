@@ -69,7 +69,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok((await page.textContent('[data-route="r/m-maccheese"] .back-t')) === 'Rezepte', 'Zurück heißt Rezepte');
   await page.click('[data-route="r/m-maccheese"] li[data-step="m-maccheese:0"] .stepck');
   await page.click('[data-route="r/m-maccheese"] li[data-step="m-maccheese:2"] .stepck');
-  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '2 von 6', 'Zähler 2 von 6');
+  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '2 von 7', 'Zähler 2 von 7');
   ok(await page.$eval('[data-route="r/m-maccheese"] li[data-step="m-maccheese:0"]', li => li.classList.contains('done') && getComputedStyle(li.querySelector('.stt')).textDecorationLine.includes('line-through') && !getComputedStyle(li.querySelector('.st')).textDecorationLine.includes('line-through')), 'Schritt durchgestrichen, Hinweis nur grau');
   await page.goBack();
   await page.waitForTimeout(150);
@@ -113,11 +113,11 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   // Schritte nach Reload + Ablauf
   await page.evaluate(() => { location.hash = 'r/m-maccheese'; });
   await page.waitForTimeout(100);
-  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '2 von 6', 'Schritte nach Reload gespeichert');
+  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '2 von 7', 'Schritte nach Reload gespeichert');
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ep-steps')); s['m-maccheese:0'] = Date.now() - 2*3600*1000 - 1000; localStorage.setItem('ep-steps', JSON.stringify(s)); });
   await page.reload();
   await page.waitForTimeout(100);
-  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '1 von 6', 'Abgelaufener Schritt nach 2 Std weg');
+  ok((await page.textContent('[data-route="r/m-maccheese"] .sc')) === '1 von 7', 'Abgelaufener Schritt nach 2 Std weg');
   // Handgriffe einzeln abhaken
   await page.evaluate(() => { location.hash = 'r/f-ruehrei'; });
   await page.waitForTimeout(100);
@@ -203,6 +203,12 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok((await page.$$eval('.rrow .rcap', cs => cs.filter(c => !/\d,\d\d €/.test(c.textContent)).length)) === 0, 'Preis steht auch in der Rezeptliste');
   const fits = await page.$$eval('.fit', f => f.map(x => x.textContent).filter(x => /[{}]/.test(x)));
   ok(fits.length === 0, 'Süßes: Tageswerte sind eingesetzt');
+  // 6.21: Brösel, Hähnchen allein braten, Sa und So verschieden
+  ok(await page.$eval('[data-route="r/m-maccheese"]', e => /Vollkornbrot/.test(e.querySelector('.r-ing').textContent) && /Knusper-Brösel/.test(e.querySelector('ol.steps').textContent)), 'Mac & Cheese mit Bröseln');
+  ok(await page.$eval('[data-route="r/m-burrito"] ol.steps', e => /In einer Lage/.test(e.textContent) && /Kakao/.test(e.textContent)), 'Reispfanne: Hähnchen allein braten, Kakao');
+  const PL = await page.evaluate(() => WEEK.map(d => d.meals.map(m => m[0])));
+  ok(PL[5].every((m, i) => m !== PL[6][i]), 'Samstag und Sonntag sind verschieden: ' + PL[5].join(', ') + ' / ' + PL[6].join(', '));
+  ok(new Set(PL.map(d => d[2])).size === 7, 'Sieben verschiedene Shakes: ' + PL.map(d => d[2]).join(', '));
   // Alte Links
   for (const [h, want] of [['#m-gyros-bowl', 'r/m-gyros-bowl'], ['#r/m-cheeseburger', 'heute'], ['#r/m-haehnchen-burrito', 'heute'], ['#r/m-bolognese', 'heute'], ['#r/m-paprika-hack', 'heute'], ['#r/f-oats', 'heute'], ['#r/f-spiegelei', 'heute'], ['#lecker-ohne-salz', 'w/lecker-ohne-salz'], ['#einkauf', 'einkauf'], ['#mittagessen', 'rezepte'], ['#shakes', 'rezepte'], ['#r/a-tuna-melt', 'heute'], ['#r/s-feta-dip', 'heute'], ['#r/a-schoko-shake', 'r/a-schoko-shake'], ['#woche', 'woche'], ['#x-schoko-quark-mousse-mit-beeren', 'r/x-schoko-quark-mousse-mit-beeren']]) {
     await page.evaluate(h => { location.hash = h; }, h);

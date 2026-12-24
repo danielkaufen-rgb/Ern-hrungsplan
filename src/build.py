@@ -1,4 +1,4 @@
-"""Ernährungsplan, Wochenplan 6.20 (Datenteil).
+"""Ernährungsplan, Wochenplan 6.21 (Datenteil).
 Quellen: plan_src (Küchen-Grundlagen, Airfryer-Technik), mahlzeiten6.html (Rezepte, Woche, Einkauf), suesses4.html."""
 import re, sys, html, json
 from bs4 import BeautifulSoup
@@ -250,7 +250,7 @@ weekly = groups[0]["total"]
 PACK = {
  "HB": ("K-Purland Hähnchenbrustfilet", 400), "MOZV": ("K-Classic Mozzarella", 125), "HAL": ("K-Favourites Halloumi", 225), "SKY": ("K-Classic Skyr natur", 1500),
  "QK": ("K-Classic Speisequark Magerstufe", 3500), "EI": ("K-Classic Eier, Bodenhaltung", 10), "MIL": ("K-Classic Milch 1,5 %", 3000), "TOM": ("Cherry- oder Cocktailtomaten", 500),
- "GUR": ("Salatgurke", 350), "PAP": ("Paprika, rot", 450), "BAN": ("Bananen, lose", 6), "APF": ("Äpfel, lose", 1), "BEER": ("K-Classic TK-Beerenmischung", 600),
+ "GUR": ("Salatgurke", 350), "PAP": ("Paprika, rot", 450), "BAN": ("Bananen, lose", 7), "APF": ("Äpfel, lose", 1), "BEER": ("K-Classic TK-Beerenmischung", 600),
  "PAR": ("Grana Padano, am Stück", 200), "KAE": ("K-Classic Gouda, gerieben", 250), "FETA": ("Feta", 200), "VKB": ("K-Classic Vollkornbrot", 500), "TOR": ("K-Classic Tortilla Wraps", 720),
  "CHA": ("Champignons, weiß", 250), "OEL": ("Olivenöl, nativ extra", 460), "WAL": ("K-Classic Walnusskerne", 200), "VZ": ("K-Bio Vanillezucker mit Bourbon-Vanille", 32),
  "KAK": ("Backkakao, stark entölt, ungesüßt", 250), "BUT": ("K-Classic Butter", 250), "ZIT": ("Zitronen, unbehandelt", 200), "BRK": ("K-Classic TK-Brokkoli", 1500),
@@ -400,7 +400,7 @@ SCHNELL = ('<ul class="tricks">'
   '<li><b>Gemüse ohne Schneiden.</b> TK-Brokkoli kocht einfach mit den Nudeln mit, Mais kommt abgespült direkt aus der Dose.</li>'
   '<li><b>Ein Topf, eine Pfanne.</b> Das Rührei braucht nur eine Pfanne, Burrito, Pizza und Halloumi-Blech nur den Airfryer, das Porridge nur einen Topf, Mac &amp; Cheese Topf und Pfanne.</li>'
   '<li><b>Der Airfryer arbeitet nebenher.</b> Während Halloumi und Gemüse für den Burrito im Korb rösten, rührst du Bohnencreme, Dip und Salsa an. Dann ist alles gleichzeitig fertig.</li>'
-  '<li><b>Frisches zuerst essen.</b> Hähnchen, Gurke und Champignons verderben am schnellsten, deshalb gibt es sie von Montag bis Donnerstag. Halloumi, Paprika und Dosen halten länger und kommen am Wochenende dran.</li>'
+  '<li><b>Frisches zuerst essen.</b> Hähnchen, Gurke und Champignons verderben am schnellsten, deshalb gibt es sie vor allem von Montag bis Donnerstag. Halloumi, Paprika und Dosen halten länger und kommen am Wochenende dran.</li>'
   '<li><b>Erst Gemüse, dann Hähnchen.</b> Rohes Hähnchen kommt in jedem Rezept als Letztes aufs Brett. Danach Brett und Messer gleich heiß mit Spülmittel abspülen. So kommt kein Fleischsaft an Salat oder Tomaten, die du roh isst.</li>'
   '</ul>')
 
@@ -430,11 +430,11 @@ shop_note = (f'<p class="note"><strong>Beim ersten Einkauf rund {de(first_buy)} 
              'Hähnchen im Angebot nimmst du nur für dieselbe Woche mit.</p>'
              '<p class="note"><strong>Doppelt auf Vorrat:</strong> Nudeln, Reis, Haferflocken, Dosen, passierte Tomaten, Tomatenmark, Kakao, TK-Brokkoli und TK-Beeren. Ist die Hälfte weg, kaufst du nach.</p>')
 
-# ======================= Oberfläche im Apple-Stil (Wochenplan 6.20) =======================
+# ======================= Oberfläche im Apple-Stil (Wochenplan 6.21) =======================
 # Wird an den Datenteil (build6_data.py) angehängt. Rezepte, Mengen und Texte kommen aus den Quellen.
 from collections import defaultdict
 
-VERSION = "Wochenplan 6.20"
+VERSION = "Wochenplan 6.21"
 ICON_B64 = open("icon180.b64").read().strip()
 kueche = (kueche[0].replace("jede Anleitung weiter unten", "jede Anleitung in den Rezepten"), kueche[1], kueche[2])
 
