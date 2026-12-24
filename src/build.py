@@ -1,4 +1,4 @@
-"""Ernährungsplan, Wochenplan 6.18 (Datenteil).
+"""Ernährungsplan, Wochenplan 6.19 (Datenteil).
 Quellen: plan_src (Küchen-Grundlagen, Airfryer-Technik), mahlzeiten6.html (Rezepte, Woche, Einkauf), suesses4.html."""
 import re, sys, html, json
 from bs4 import BeautifulSoup
@@ -40,7 +40,7 @@ NUT = {  # kcal, Protein je 100 g
  'HON':(305,0.4),'SENF':(100,6),'ZIT':(30,0.5),'KOK':(90,0.9),'EMUS':(600,25),'BEER':(40,1.0),'KAK':(350,20),'KICH':(340,19),
  'RH':(210,20),'SKY':(63,11),'MIL':(47,3.4),'PAR':(398,33),'MOZ':(160,19.5),'KAE':(360,25),'FETA':(265,16),'HUE':(100,12.5),
  'TOR':(310,8.5),'SEE':(75,17),'KID':(105,7.5),'MAIS':(85,2.8),'BRK':(34,3),'CHA':(22,3),'WAL':(690,15),'BUT':(740,0.7),
- 'BAL':(90,0.5),'SPI':(20,2.5),'VZ':(395,0),'HAL':(320,21),'KIE':(125,7),'MOZV':(245,18)}
+ 'BAL':(90,0.5),'SPI':(20,2.5),'VZ':(395,0),'ZUC':(400,0),'HAL':(320,21),'KIE':(125,7),'MOZV':(245,18)}
 NUT_ST = {'EI':(78,7),'BAN':(106,1.3),'APF':(72,0.6),'BRO':(138,5.4)}  # je Stück
 
 def nutrition(spec):
@@ -110,6 +110,9 @@ for v in msoup.select("div.v"):
              kcal=None, prot=None, time=v["data-time"], short=v["data-short"],
              light=v.get("data-light") == "1", kindlabel=v.get("data-kindlabel") or TYPE.get(v["data-kind"], ""),
              leadtxt=v.find("p", class_="lead").get_text(" ", strip=True), rows=rows_of(v.table), body=body)
+    r["n"], r["sorten"] = v["data-n"], {}
+    for w in (wz.find_all("div", class_="wz") if wz else []):  # Sorten mit eigenen Zutaten haben ein eigenes data-n
+        r["sorten"][w.find(class_="wzt").get_text(strip=True)] = w.get("data-n") or v["data-n"]
     kc, pr = nutrition(v["data-n"])
     r["kcal"], r["prot"] = de(kc), de(pr, 1) + " g"
     r["lead"] = f'<p class="rlead">{E(r["leadtxt"])}</p>' + (f'<div class="wzgrid">{inner(wz)}</div>' if wz else "")
@@ -158,34 +161,62 @@ sweet_shopnote = inner(ssoup.find("p", class_="shopnote"))
 
 # ---------- Woche (Summen werden aus den Rezepten berechnet) ----------
 DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-week, week_html = [], ""
+def plan_item(spec):
+    """'rezept-id' oder 'rezept-id|Sorte' aus dem Wochenplan, mit den Nährwerten der Sorte."""
+    rid, _, sorte = spec.partition("|")
+    r = byid[rid]
+    n = r["sorten"][sorte] if sorte else r["n"]
+    k, p = nutrition(n)
+    return dict(id=rid, title=r["short"] + (f" · {sorte}" if sorte else ""), emo=r["emo"], time=r["time"], k=round(k), p=round(p, 1), n=n, slot=r["slot"])
+
+def plan_day(items, merk):
+    """Ein Tag, so wie ihn auch app.js bekommt: Mahlzeiten als [Titel, Rezept, Emoji, kcal, Protein, Zeit]."""
+    return dict(k=de(sum(x["k"] for x in items)), p=de(sum(x["p"] for x in items), 1) + " g",
+                meals=[[x["title"], x["id"], x["emo"], de(x["k"]), de(x["p"], 1) + " g", x["time"].split(",")[0]] for x in items], merk=merk)
+
+def merk_items(s):
+    return [m.split(" ", 1) for m in s.split("||")] if s else []
+
+# Zwei Wochen im Wechsel: data-alt tauscht das Mittagessen, data-alt-merk die Punkte unter „Nicht vergessen“
+week, planA, planB = [], [], []
 for tr in msoup.find("table", class_="week").find_all("tr"):
-    d, *ids = [td.get_text(strip=True) for td in tr.find_all("td")]
-    items = [byid[i] for i in ids]
-    k = sum(num(x["kcal"]) for x in items)
-    p = sum(num(x["prot"]) for x in items)
-    week.append(dict(d=d, k=de(k), p=de(p, 1) + " g", meals=[[x["short"], x["id"], x["emo"]] for x in items]))
-    links = "".join(f'<a class="wkx" href="#{x["id"]}" data-open="{x["id"]}"><i>{x["emo"]}</i><span>{E(x["short"])}</span></a>' for x in items)
-    week_html += f'''<div class="wk" data-day="{DAYS.index(d)}"><span class="wkd">{d}</span><div class="wkmeals">{links}</div>
-  <span class="wkn num">{de(k)}</span><span class="wkn num wkp">{de(p, 1)} g</span></div>'''
-_sl = [[byid[i] for i in col] for col in zip(*[[td.get_text(strip=True) for td in tr.find_all("td")][1:]
-                                               for tr in msoup.find("table", class_="week").find_all("tr")])]
-slot_avg = [(sum(num(x["kcal"]) for x in L) / len(L), sum(num(x["prot"]) for x in L) / len(L)) for L in _sl]
-_tot = sum(k for k, _ in slot_avg)
-bar_w = [f"{k / _tot * 100:.1f}%" for k, _ in slot_avg]
+    d, *specs = [td.get_text(strip=True) for td in tr.find_all("td")]
+    items = [plan_item(s) for s in specs]
+    alt = [items[0], plan_item(tr["data-alt"]), items[2]] if tr.get("data-alt") else items
+    w = dict(d=d, items=items, alt_items=alt, **plan_day(items, merk_items(tr["data-merk"])))
+    if alt is not items or tr.get("data-alt-merk"):
+        w["alt"] = plan_day(alt, merk_items(tr.get("data-alt-merk") or tr["data-merk"]))
+    week.append(w); planA.append(items); planB.append(alt)
+wechsel = next(w for w in week if w["alt_items"] is not w["items"])
+WECHSEL_A, WECHSEL_B = wechsel["items"][1], wechsel["alt_items"][1]
+_all = planA + planB
+slot_avg = [(sum(day[j]["k"] for day in _all) / len(_all), sum(day[j]["p"] for day in _all) / len(_all)) for j in range(3)]
 def r10(x): return de(round(x / 10) * 10)
 SA = [(f"~{r10(k)}", f"~{de(p)} g") for k, p in slot_avg]
-wk_k = [num(w["k"]) for w in week]
-wk_p = [num(w["p"]) for w in week]
-avg_k, avg_p = sum(wk_k) / 7, sum(wk_p) / 7
-week_note = (f'Jeder Tag liegt zwischen {de(min(wk_k))} und {de(max(wk_k))} kcal und zwischen {de(min(wk_p))} und {de(max(wk_p))} g Protein, '
-             f'im Schnitt {de(avg_k)} kcal und {de(avg_p)} g. Die Tomaten-Feta-Pasta ist der Joker, wenn du ein Mittagessen tauschen willst. '
-             '<strong>Frisches zuerst:</strong> Hähnchen, Gurke und Champignons verderben am schnellsten und kommen von Montag bis Donnerstag dran. Halloumi und Dosen halten länger und sind fürs Wochenende, eine Dose Kichererbsen reicht genau für die Bleche am Samstag und Sonntag. '
-             'An vier Wochentagen gibt es warmes Porridge in drei Sorten, am Mittwoch die Skyr-Bowl, am Wochenende Rührei mit Cherrytomaten. '
-             'Für den Beeren-Shake am Montag und Samstag stellst du die Beeren morgens zum Auftauen in den Kühlschrank. '
-             'Was von Champignons, Feta, Halloumi, Gouda, Brot und Bohnen übrig bleibt, frierst du ein. Bei jedem Eintrag der Einkaufsliste steht, wie lange er reicht. '
-             '<strong>Wichtig:</strong> Steht auf dem Hähnchen ein Verbrauchsdatum vor Mittwoch, friere die Mittwoch-Portion gleich nach dem Einkauf ein '
-             'und leg sie am Dienstagabend zum Auftauen in den Kühlschrank.')
+wk_k = [sum(x["k"] for x in day) for day in _all]
+wk_p = [sum(x["p"] for x in day) for day in _all]
+avg_k, avg_p = sum(wk_k) / len(_all), sum(wk_p) / len(_all)
+_we = [k for i, k in enumerate(wk_k) if i % 7 >= 5]
+_wo = [k for i, k in enumerate(wk_k) if i % 7 < 5]
+avg_we, avg_wo = sum(_we) / len(_we), sum(_wo) / len(_wo)
+
+def fill(s):
+    """Tageswerte in den Süßes-Texten: {{we+251}} = Schnitt am Wochenende plus 251 kcal, {{wo+251}} unter der Woche."""
+    s = re.sub(r"\{\{(we|wo)\+(\d+)\}\}", lambda m: r10((avg_we if m[1] == "we" else avg_wo) + int(m[2])), s)
+    return s.replace("{{luftwe}}", r10(2100 - avg_we))
+sweet_rule = fill(sweet_rule)
+for x in sweets:
+    x["fit"] = fill(x["fit"])
+
+week_foot = (f'Jeder Tag liegt zwischen {de(min(wk_k))} und {de(max(wk_k))} kcal und zwischen {de(min(wk_p))} und {de(max(wk_p))} g Protein, '
+             f'im Schnitt {de(avg_k)} kcal und {de(avg_p)} g.')
+def _rl(x): return f'<a href="#r/{x["id"]}">{E(x["title"])}</a>'
+week_points = (f'<p class="note"><strong>{dict(Di="Dienstag")[wechsel["d"]]} im Wechsel:</strong> <span id="wechsel">Eine Woche gibt es die {_rl(WECHSEL_A)}, die nächste die {_rl(WECHSEL_B)}.</span> '
+             'Die Einkaufsliste reicht für beide.</p>'
+             '<p class="note"><strong>Frisches zuerst:</strong> Hähnchen, Gurke und Champignons sind von Montag bis Donnerstag dran, Halloumi und Dosen halten bis zum Wochenende. '
+             'Das Hähnchen für Mittwoch brätst du am Dienstag gleich mit.</p>'
+             '<p class="note"><strong>Reste retten:</strong> Bohnen, Mais, passierte Tomaten, Champignons, Feta, Gouda, Brot und Wraps frierst du ein. '
+             'Vom Hähnchen bleibt nichts übrig, die Packung ist am Dienstag leer.</p>')
 
 # ---------- Einkauf ----------
 groups, cur = [], None
@@ -196,7 +227,7 @@ for tr in msoup.find("table", class_="shop").find_all("tr"):
         groups.append(cur)
     else:
         cur["items"].append(tds)
-groups.append(dict(name="Für Süßes", note="Nur wenn du aus „Süßes“ backst, plus eine Packung Magerquark und 1 bis 2 reife Bananen und Äpfel extra. Eier, Honig, Beeren, Kakao und Vanille stehen schon oben", items=sweet_shop, optional=True))
+groups.append(dict(name="Für Süßes", note="Nur wenn du aus „Süßes“ backst, plus eine Packung Magerquark und 1 bis 2 reife Bananen oder Äpfel extra. Eier, Honig, Beeren, Kakao, Zucker und Vanille stehen schon oben", items=sweet_shop, optional=True))
 
 def price(s):
     return num(s)
@@ -213,6 +244,45 @@ for g in groups:
 n_shop = idx
 first_buy = sum(g["total"] for g in groups if not g.get("optional"))
 weekly = groups[0]["total"]
+
+# ---------- Preise und Mengen: aus der Einkaufsliste gerechnet ----------
+# Kürzel aus data-n -> (Eintrag auf der Liste, Menge der gekauften Packungen in g, ml oder Stück)
+PACK = {
+ "HB": ("K-Purland Hähnchenbrustfilet", 400), "MOZV": ("K-Classic Mozzarella", 125), "HAL": ("K-Favourites Halloumi", 225), "SKY": ("K-Classic Skyr natur", 1500),
+ "QK": ("K-Classic Speisequark Magerstufe", 3500), "EI": ("K-Classic Eier, Bodenhaltung", 10), "MIL": ("K-Classic Milch 1,5 %", 3000), "TOM": ("Cherry- oder Cocktailtomaten", 500),
+ "GUR": ("Salatgurke", 350), "PAP": ("Paprika, rot", 450), "BAN": ("Bananen, lose", 6), "APF": ("Äpfel, lose", 1), "BEER": ("K-Classic TK-Beerenmischung", 600),
+ "PAR": ("Grana Padano, am Stück", 200), "KAE": ("K-Classic Gouda, gerieben", 250), "FETA": ("Feta", 200), "VKB": ("K-Classic Vollkornbrot", 500), "TOR": ("K-Classic Tortilla Wraps", 720),
+ "CHA": ("Champignons, weiß", 250), "OEL": ("Olivenöl, nativ extra", 460), "WAL": ("K-Classic Walnusskerne", 200), "VZ": ("K-Bio Vanillezucker mit Bourbon-Vanille", 32),
+ "KAK": ("Backkakao, stark entölt, ungesüßt", 125), "BUT": ("K-Classic Butter", 250), "ZIT": ("Zitronen, unbehandelt", 200), "BRK": ("K-Classic TK-Brokkoli", 750),
+ "REIS": ("K-Classic Langkornreis im Kochbeutel", 500), "HF": ("K-Classic Haferflocken", 500), "ZW": ("K-Classic Zwiebeln", 1000), "MAIS": ("K-Classic Gemüsemais", 285),
+ "TM": ("Tomatenmark, 2-fach konzentriert", 200), "PAS": ("K-Classic Passierte Tomaten", 1000), "KID": ("K-Classic Kidneybohnen", 510), "KIE": ("K-Classic Kichererbsen", 480),
+ "STAE": ("K-Classic Speisestärke", 400), "NUD": ("K-Classic Nudeln, z. B. Penne oder Spaghetti", 500), "HON": ("K-Classic Blütenhonig", 500), "ZUC": ("K-Classic Zucker", 1000),
+ "BAL": ("Aceto Balsamico di Modena", 500), "SENF": ("Senf, mittelscharf", 200),
+}
+SPICE = dict(frueh=.03, mittag=.12, abend=.02)  # Gewürze, Kräuter und Aroma pro Portion, geschätzt
+_price = {it[0]: price(it[-1]) for g in groups for it in g["items"]}
+UNIT = {c: _price[name] / amount for c, (name, amount) in PACK.items()}
+def parts(n):
+    return [(c, float(a)) for c, a in (x.split(":") for x in n.split(","))]
+def cost(n, slot):
+    return sum(UNIT[c] * a for c, a in parts(n)) + SPICE[slot]
+for r in byid.values():
+    r["price"] = de(cost(r["n"], r["slot"]), 2) + " €"
+
+def need(plan):
+    use = {}
+    for day in plan:
+        for x in day:
+            for c, a in parts(x["n"]):
+                use[c] = use.get(c, 0) + a
+    return use
+needA, needB = need(planA), need(planB)
+_fresh = {it[0] for it in groups[0]["items"]}
+for c, (name, amount) in PACK.items():  # Was jede Woche gekauft wird, muss in beiden Wochen reichen
+    if max(needA.get(c, 0), needB.get(c, 0)) > amount:
+        raise SystemExit(f"Einkaufsliste zu knapp: {name} {amount}, gebraucht {needA.get(c, 0)} / {needB.get(c, 0)}")
+VORRAT_PRO_WOCHE = (sum((needA.get(c, 0) + needB.get(c, 0)) / 2 * UNIT[c] for c, (name, _) in PACK.items() if name not in _fresh)
+                    + 7 * sum(SPICE.values()))
 
 # ---------- Wissen ----------
 def info_section(title_start):
@@ -295,7 +365,7 @@ airfryer = info_section("Airfryer")
 vitamine = ("Ehrliche Bilanz für Frühstück, Mittagessen und Abend-Shake. Calcium, B12, Folat und Zink sind gut gedeckt. Knapp sind Vitamin A, Ballaststoffe, Eisen, Kalium, Vitamin E und Omega-3, bei Jod und Vitamin D musst du nachhelfen.",
  '<div class="tblwrap"><table class="tbl"><thead><tr><th>Nährstoff</th><th>Stand</th><th>Woher im Plan</th></tr></thead><tbody>'
  '<tr><td>Vitamin C</td><td><span class="pill ok">gedeckt</span></td><td>Paprika, Tomaten, Brokkoli, Beeren und Zitronen</td></tr>'
- '<tr><td>Calcium</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Käse, Halloumi und Milch bringen rund 1.800 mg am Tag. Das ist viel, liegt aber deutlich unter der Obergrenze von 2.500 mg</td></tr>'
+ '<tr><td>Calcium</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Käse, Halloumi und Milch bringen rund 2.000 mg am Tag. Das ist viel, liegt aber noch unter der Obergrenze von 2.500 mg</td></tr>'
  '<tr><td>Vitamin B12</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Skyr, Milch, Eier und Käse, mehr als das Doppelte des Bedarfs</td></tr>'
  '<tr><td>B-Vitamine gesamt</td><td><span class="pill ok">gedeckt</span></td><td>Haferflocken, Vollkornbrot, Quark, Milch, Hähnchen und Kichererbsen</td></tr>'
  '<tr><td>Folat</td><td><span class="pill ok">gedeckt</span></td><td>Quark, Tomaten, Paprika, Vollkornbrot, Eier, Brokkoli, Beeren und Bohnen</td></tr>'
@@ -317,7 +387,7 @@ footer = ("Nährwerte gerundet, berechnet auf Basis von Standardwerten für rohe
 SCHNELL = ('<ul class="tricks">'
   '<li><b>Wasserkocher statt Herd.</b> Wasser für Nudeln und Reis immer im Wasserkocher vorkochen. 3 statt 10 Minuten, bis es kocht.</li>'
   '<li><b>Eine Dose für zwei Tage.</b> Die Kichererbsen reichen genau für die beiden Halloumi-Bleche am Samstag und Sonntag. Die offene Dose abgedeckt in den Kühlschrank stellen.</li>'
-  '<li><b>Frühstück ohne Vorbereitung.</b> Porridge und Rührei dauern 10 Minuten, die Skyr-Bowl 5. Am Vorabend musst du nichts ansetzen.</li>'
+  '<li><b>Frühstück ohne Vorbereitung.</b> Porridge und Rührei dauern 10 Minuten, die Skyr-Bowl 8. Am Vorabend musst du nichts ansetzen.</li>'
   '<li><b>Gemüse ohne Schneiden.</b> TK-Brokkoli kocht einfach mit den Nudeln mit, Mais kommt abgespült direkt aus der Dose.</li>'
   '<li><b>Ein Topf, eine Pfanne.</b> Das Rührei braucht nur eine Pfanne, Burrito, Pizza und Halloumi-Blech nur den Airfryer, das Porridge nur einen Topf, Mac &amp; Cheese Topf und Pfanne.</li>'
   '<li><b>Der Airfryer arbeitet nebenher.</b> Während Halloumi und Gemüse für den Burrito im Korb rösten, rührst du Bohnencreme, Dip und Salsa an. Dann ist alles gleichzeitig fertig.</li>'
@@ -338,24 +408,23 @@ def slot_row(dot, name, kcal, prot, target):
             f'<span class="hv num">{kcal} <small>kcal</small></span><span class="hp num">{prot} Protein</span></a>')
 
 fk = [num(r["kcal"]) for r in meals["frueh"]]
-VORRAT_PRO_WOCHE = 15.50  # geschätzter Verbrauch aus Vorrat und Gewürzen pro Woche
 cost_week = weekly + VORRAT_PRO_WOCHE
 cost_day = round(cost_week / 7, 1)
 COST_WEEK_S, COST_DAY_S = de(cost_week), de(cost_day, 2)
 shop_note = (f'<p class="note"><strong>Beim ersten Einkauf rund {de(first_buy)} €,</strong> weil Vorrat und Gewürze dabei sind. '
-             f'Danach kaufst du jede Woche nur „Jede Woche frisch“ für etwa {de(weekly)} € und vom Vorrat, was leer ist. '
+             f'Danach kaufst du nur „Diese Woche“ für etwa {de(weekly)} € und vom Vorrat, was leer ist. '
              f'<strong>Echte Kosten: etwa {COST_WEEK_S} € pro Woche, also rund {COST_DAY_S} € am Tag.</strong> '
              'Das meiste Geld steckt in Quark, Skyr, Käse und Fleisch, also genau in dem, was den Geschmack und das Protein bringt.</p>'
-             '<p class="note"><strong>Frisch halten:</strong> Das Hähnchen ist für Montag bis Mittwoch eingeplant. Steht ein früheres Verbrauchsdatum drauf, die Mittwoch-Portion gleich einfrieren. '
-             'Was du nicht in 4 Tagen aufbrauchst, frierst du ein: Bohnen, passierte Tomaten, Champignons, Feta, Halloumi, Gouda, Brot und Wraps. Bei jedem Eintrag steht, wie lange er reicht.</p>'
-             '<p class="note"><strong>Zwei echte Sparhebel:</strong> Hähnchen und Halloumi im Angebot kaufen und einfrieren. '
-             'Und Skyr und Quark gibt es oft im Angebot, ungeöffnet halten sie mehrere Wochen.</p>')
+             '<p class="note"><strong>Frisch halten:</strong> Kauf das Hähnchen am Wochenende oder am Montag, das Verbrauchsdatum muss mindestens bis Dienstag reichen. Am Dienstag ist die Packung leer. '
+             'Was du sonst nicht in 4 Tagen aufbrauchst, frierst du ein: Bohnen, Mais, passierte Tomaten, Champignons, Feta, Gouda, Brot und Wraps. Bei jedem Eintrag steht, wie lange er reicht.</p>'
+             '<p class="note"><strong>Zwei echte Sparhebel:</strong> Skyr, Quark und Halloumi gibt es oft im Angebot, ungeöffnet halten sie Wochen. Da lohnt sich ein Vorrat. '
+             'Hähnchen im Angebot nimmst du nur für dieselbe Woche mit.</p>')
 
-# ======================= Oberfläche im Apple-Stil (Wochenplan 6.18) =======================
+# ======================= Oberfläche im Apple-Stil (Wochenplan 6.19) =======================
 # Wird an den Datenteil (build6_data.py) angehängt. Rezepte, Mengen und Texte kommen aus den Quellen.
 from collections import defaultdict
 
-VERSION = "Wochenplan 6.18"
+VERSION = "Wochenplan 6.19"
 ICON_B64 = open("icon180.b64").read().strip()
 kueche = (kueche[0].replace("jede Anleitung weiter unten", "jede Anleitung in den Rezepten"), kueche[1], kueche[2])
 
@@ -419,10 +488,10 @@ CATS = [
       intro=f'Warmes Porridge in drei Sorten für die Wochentage, die Skyr-Bowl für schnelle Morgen und Rührei mit Cherrytomaten fürs Wochenende. Alle liegen bei {de(min(fk))} bis {de(max(fk))} kcal, du kannst also jederzeit tauschen.',
       filters=[]),
  dict(id="mittagessen", name="Mittagessen", seg="Mittag", color="green", items=meals["mittag"], avg=SA[1],
-      intro="Nudeln, Reis und drei Gerichte nur aus dem Airfryer: Jedes hat Käse oder kräftige Röstaromen, damit es ohne Salz schmeckt. Die Tomaten-Feta-Pasta ist der Joker, wenn du ein Mittagessen tauschen willst.",
+      intro="Nudeln, Reis und drei Gerichte nur aus dem Airfryer: Jedes hat Käse oder kräftige Röstaromen, damit es ohne Salz schmeckt. Am Dienstag wechseln sich Burrito-Reispfanne und Tomaten-Feta-Pasta ab.",
       filters=[("pasta", "Nudeln"), ("rice", "Reis"), ("hand", "Airfryer")]),
  dict(id="shakes", name="Abend-Shakes", seg="Shakes", color="indigo", items=meals["abend"], avg=SA[2],
-      intro='Jeden Abend 500 g Magerquark aus dem Shaker, das sind rund 70 g Protein. Vier Shakes mit je vier Sorten, jeder in 5 Minuten fertig. Du brauchst einen Shaker mit 1 Liter, in einen kleineren passt die halbe Menge zweimal hintereinander.',
+      intro='Jeden Abend 500 g Magerquark aus dem Shaker, das sind rund 70 g Protein. Vier Shakes mit je vier Sorten, in 5 Minuten fertig. Nur beim Beeren-Shake kochst du vorher die Beeren auf und lässt sie abkühlen. Du brauchst einen Shaker mit 1 Liter, in einen kleineren passt die halbe Menge zweimal hintereinander.',
       filters=[]),
  dict(id="suesses", name="Süßes", seg="Süßes", color="pink", items=sweets, avg=None, intro=sweet_sub,
       filters=[("pan", "Herd"), ("air", "Airfryer"), ("cold", "Kalt")]),
@@ -435,17 +504,22 @@ for c in CATS:
 
 plan_days = defaultdict(list)
 for w in week:
-    for m_ in w["meals"]:
-        plan_days[m_[1]].append(w["d"])
+    for a_, b_ in zip(w["items"], w["alt_items"]):
+        for x in ([a_] if a_ is b_ else [a_, b_]):
+            plan_days[x["id"]].append(w["d"] if a_ is b_ else f'{w["d"]}, jede zweite Woche')
 
 def kcal_of(r):
     return f'{r["kcal"]} {r.get("unit", "kcal")}'
+
+def price_short(r):
+    """'ca. 0,28 €' mit data-per 'pro Stück' -> '0,28 €/Stück'"""
+    return r["price"].replace("ca. ", "") + (f'/{r["per"].split()[-1]}' if r.get("per") else "")
 
 def recipe_row(r):
     c = r["cat"]
     q = " ".join([r["title"], r.get("short", ""), r["klabel"], c["name"]] + [x[0] for x in r["rows"] if len(x) > 1])
     meta = " · ".join([E(short_time(r["time"])), f'<span class="num">{E(kcal_of(r))}</span>', f'<span class="num">{E(r["prot"])}</span> Protein'])
-    return row_link(f'#r/{r["id"]}', r["emo"], c["color"], r["title"], meta, r["klabel"],
+    return row_link(f'#r/{r["id"]}', r["emo"], c["color"], r["title"], meta, f'{r["klabel"]} · {price_short(r)}',
                     extra_attr=f'data-kind="{r["kind"]}" data-q="{E(q.lower())}"').replace('class="row"', 'class="row rrow"', 1)
 
 # ---------- Rezept-Detailseiten ----------
@@ -540,10 +614,11 @@ def recipe_page(r):
     kc_label = "Kalorien" + (f' {r["per"]}' if is_sweet and r.get("per") else "")
     prot_v = r["prot"].replace(" g", "")
     tv, tn = time_stat(r["time"])
-    stats = [stat(kc_label, f'{r["kcal"]}<span> kcal</span>'), stat("Protein", f'{prot_v}<span> g</span>'), stat("Zeit", tv, tn)]
+    stats = [stat(kc_label, f'{r["kcal"]}<span> kcal</span>'), stat("Protein", f'{prot_v}<span> g</span>'), stat("Zeit", tv, tn),
+             stat("Preis", f'{r["price"].replace("ca. ", "").replace(" €", "")}<span> €</span>', r.get("per") or "pro Portion")]
     days = plan_days.get(rid, [])
     plan = (f'<p class="r-plan">{SVGS["cal"]}<span>Im Wochenvorschlag: {", ".join(days)}</span></p>' if days else "")
-    lead = r.get("leadtxt", "") if not is_sweet else f'{r["yld"]} · {r["price"]}' + (f' {r["per"]}' if r.get("per") else "")
+    lead = r.get("leadtxt", "") if not is_sweet else r["yld"]
     lead_html = f'<p class="r-lead">{E(lead)}</p>' if lead else ""
     fit = (f'<div class="fit"><b>So passt es in den Plan</b>{E(r["fit"])}</div>' if is_sweet else "")
     wz = ""
@@ -618,13 +693,7 @@ seg_html = "".join(f'<button type="button" role="tab" data-cat="{c["id"]}" aria-
 
 # ---------- Woche ----------
 SLOTS = [("Frühstück", "orange"), ("Mittag", "green"), ("Abend", "indigo")]
-WEEK2 = []
-for w in week:
-    ms = []
-    for m_ in w["meals"]:
-        r = byid[m_[1]]
-        ms.append([r["short"], r["id"], r["emo"], r["kcal"], r["prot"], short_time(r["time"])])
-    WEEK2.append(dict(d=w["d"], n=DAYN[DAYS.index(w["d"])], k=w["k"], p=w["p"], meals=ms))
+WEEK2 = [dict(d=w["d"], n=DAYN[DAYS.index(w["d"])], **{k: w[k] for k in ("k", "p", "meals", "merk", "alt") if k in w}) for w in week]
 
 days_html = "".join(f'<button type="button" class="day" role="tab" data-day="{i}" aria-selected="false"><span>{d}</span></button>' for i, d in enumerate(DAYS))
 week_rows = ""
@@ -653,7 +722,12 @@ def meal_rows(w):
         f'<span class="rmeta">{E(m_[5])} · <span class="num">{m_[3]} kcal</span> · <span class="num">{m_[4]}</span> Protein</span></span>{SVGS["chev"]}</a>'
         for i, m_ in enumerate(w["meals"]))
 
-day_blocks = "".join(f'<div class="dayblock" id="tag-{i}"><div class="card sum">{sum_card(w, w["n"])}</div><div class="list">{meal_rows(w)}</div></div>'
+def merk_rows(w):
+    """„Nicht vergessen“ für einen Tag, gleiches Markup wie merkRows() in app.js."""
+    return "".join(f'<div class="mrow"><span class="tile t-yellow" aria-hidden="true">{e}</span><span>{E(txt)}</span></div>' for e, txt in w["merk"])
+
+day_blocks = "".join(f'<div class="dayblock" id="tag-{i}"><div class="card sum">{sum_card(w, w["n"])}</div><div class="list">{meal_rows(w)}</div>'
+                     f'<h2 class="gh">Nicht vergessen</h2><div class="list">{merk_rows(w)}</div></div>'
                      for i, w in enumerate(WEEK2))
 week_links = ""
 for i, w in enumerate(WEEK2):
@@ -672,8 +746,11 @@ for g in groups:
                   f'<span class="cprice num">{E(it[-1])}</span></label>')
         idx += 1
     opt = " opt" if g.get("optional") else ""
-    shop_groups_html += (f'<div class="sg{opt}"><div class="sgh"><h2>{E(g["name"])}</h2><span class="num">{de(g["total"], 2)} €</span></div>'
+    view = "woche" if g is groups[0] else "vorrat"
+    shop_groups_html += (f'<div class="sg{opt}" data-v="{view}"><div class="sgh"><h2>{E(g["name"])}</h2><span class="num">{de(g["total"], 2)} €</span></div>'
                          f'<p class="sgn">{E(g["note"])}</p><div class="list">{rows_}</div></div>')
+SHOP_VIEWS = [("woche", "Diese Woche"), ("vorrat", "Vorrat"), ("alles", "Alles")]
+shop_seg = "".join(f'<button type="button" role="tab" data-view="{k}" aria-selected="false">{n}</button>' for k, n in SHOP_VIEWS)
 RING_C = 2 * 3.14159265 * 24
 
 # ---------- Wissen ----------
@@ -762,6 +839,8 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
     <div class="card sum jsonly" id="todaySum"></div>
     <h2 class="gh jsonly">Mahlzeiten</h2>
     <div class="list jsonly" id="todayList"></div>
+    <h2 class="gh jsonly">Nicht vergessen</h2>
+    <div class="list jsonly" id="todayMerk"></div>
     <h2 class="gh nojs">Deine Woche</h2>
     <div class="list nojs">{week_links}</div>
     <p class="foot">Laut Wochenvorschlag. Im Schnitt sind es {de(avg_k)} kcal und {de(avg_p)} g Protein am Tag, die Woche kostet rund {COST_DAY_S} € pro Tag.</p>
@@ -794,10 +873,14 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
     <div class="days jsonly" id="days" role="tablist" aria-label="Wochentag">{days_html}</div>
     <div class="card sum jsonly" id="daySum"></div>
     <div class="list jsonly" id="dayList"></div>
+    <h2 class="gh jsonly">Nicht vergessen</h2>
+    <div class="list jsonly" id="dayMerk"></div>
     <h2 class="gh jsonly">Alle Tage</h2>
     <div class="list jsonly" id="weekList">{week_rows}</div>
     <div class="nojs">{day_blocks}</div>
-    <p class="foot">{week_note}</p>
+    <p class="foot">{week_foot}</p>
+    <h2 class="gh">Gut zu wissen</h2>
+    <div class="card notes">{week_points}</div>
   </div>
 </section>
 
@@ -806,6 +889,7 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
   {nav("Einkauf", right=THEME_BTN)}
   <div class="pin">
     <div class="lt"><p class="eyebrow">Kaufland · Richtpreise</p><h1 class="ltitle">Einkauf</h1></div>
+    <div class="seg" id="shopSeg" role="tablist" aria-label="Welche Einträge" style="--n:{len(SHOP_VIEWS)}">{shop_seg}<span class="seg-thumb" aria-hidden="true"></span></div>
     <div class="card pcard">
       <svg class="ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="rg-bg" cx="30" cy="30" r="24"/><circle class="rg-fg" id="shopRing" cx="30" cy="30" r="24" stroke-dasharray="{RING_C:.2f}" stroke-dashoffset="{RING_C:.2f}"/></svg>
       <div class="pc-t"><b class="num" id="shopCount">0 von {n_shop}</b><small id="shopSub">erledigt</small></div>
@@ -813,7 +897,7 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
     </div>
     <div class="stats three">
       {stat("1. Einkauf", f"{de(first_buy)}<span> €</span>", "mit Vorrat und Gewürzen")}
-      {stat("Jede Woche", f"{de(weekly)}<span> €</span>", "nur das Frische")}
+      {stat("Jede Woche", f"{de(weekly)}<span> €</span>", "ohne Vorrat")}
       {stat("Pro Tag", f"{COST_DAY_S}<span> €</span>", "echte Kosten")}
     </div>
     <p class="desc">Alles für den Wochenvorschlag, inklusive Gewürze, Senf und Essig. Kaufland-Eigenmarke, Preise sind Richtwerte.</p>
@@ -841,6 +925,7 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dar
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const WEEK = {json.dumps(WEEK2, ensure_ascii=False)};
+const WECHSEL = {json.dumps([[WECHSEL_A["title"], WECHSEL_A["id"]], [WECHSEL_B["title"], WECHSEL_B["id"]]], ensure_ascii=False)};
 {JS}
 </script>
 <script>if(!window.EP_OK)document.documentElement.classList.remove("js");</script>
@@ -851,4 +936,8 @@ open(out, "w", encoding="utf-8").write(page)
 print("ok", len(page), {c["id"]: len(c["items"]) for c in CATS}, "shop", n_shop,
       "first", round(first_buy, 2), "weekly", round(weekly, 2), "avg", round(avg_k), round(avg_p, 1))
 for w in WEEK2:
-    print(w["d"], w["k"], w["p"])
+    print(w["d"], w["k"], w["p"], "| Wechselwoche " + w["alt"]["k"] if "alt" in w else "")
+print("Wochenende", round(avg_we), "unter der Woche", round(avg_wo), "| Kosten je Woche", round(cost_week, 2), "Vorrat", round(VORRAT_PRO_WOCHE, 2))
+print("Preis je Portion:", ", ".join(f'{r["short"]} {r["price"]}' for r in byid.values()))
+print("Vorrat reicht (Wochen):", ", ".join(f"{name.replace('K-Classic ', '')} {amount * 2 / (needA.get(c, 0) + needB.get(c, 0)):.1f}" for c, (name, amount) in PACK.items() if name not in _fresh))
+print("Diese Woche übrig:", ", ".join(f"{name.replace('K-Classic ', '')} {amount - max(needA.get(c, 0), needB.get(c, 0)):g}" for c, (name, amount) in PACK.items() if name in _fresh))

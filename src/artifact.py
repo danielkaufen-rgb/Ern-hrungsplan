@@ -11,7 +11,9 @@ head = re.sub(r'<meta name="viewport"[^>]*>\s*', "", head)
 head = re.sub(r"<title>[^<]*</title>\s*", "", head)
 head = head.replace('document.documentElement.classList.add("js");',
                     'document.documentElement.classList.add("js");document.documentElement.lang="de";', 1)
-frag = "<title>Mein Ernährungsplan</title>\n" + head.strip() + "\n" + body.strip() + "\n"
+SEARCH = ("Wochenplan mit Rezepten ohne Salz: Frühstück, Mittagessen und Quark-Shakes mit Nährwerten und Preisen, "
+          "Schritten zum Abhaken und Einkaufsliste. Ernährungsplan, Rezepte-App, Meal Plan.")
+frag = "<title>Mein Ernährungsplan</title>\n" + f'<meta name="claude:search" content="{SEARCH}">\n' + head.strip() + "\n" + body.strip() + "\n"
 for tag in ("<!DOCTYPE", "<html", "<head>", "<body>", "</html>"):
     if tag in frag:
         raise SystemExit(f"{tag} steht noch im Fragment")

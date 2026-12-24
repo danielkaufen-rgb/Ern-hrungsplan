@@ -11,7 +11,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   page.on('pageerror', e => errs.push(e.message));
   await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('ep3-shop', JSON.stringify({'0': true, '5': true, '12': true})); sessionStorage.setItem('seeded', '1'); } });
   await page.goto(FILE);
-  ok((await page.textContent('#shopCount')) === '0 von 61', 'Alte Index-Häkchen werden ignoriert');
+  ok((await page.textContent('#shopCount')) === '0 von 13', 'Alte Index-Häkchen werden ignoriert');
   ok(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ep3-shop'))).length) === 0, 'Alte Index-Häkchen werden aufgeräumt');
   const vis = async () => page.evaluate(() => { const p = [...document.querySelectorAll('.page')].filter(x => !x.hidden); return p.map(x => x.getAttribute('data-route')).join(','); });
   const cur = async () => page.evaluate(() => { const a = document.querySelector('.tabbar [aria-current="page"]'); return a && a.getAttribute('data-tab'); });
@@ -78,8 +78,16 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(sy > 300, 'Scrollposition der Liste wiederhergestellt (' + sy + ')');
   // Einkauf
   await page.click('.tabbar [data-tab="einkauf"]');
-  for (const i of [0, 3, 7, 20]) await page.locator('label.ck').nth(i).click();
-  ok((await page.textContent('#shopCount')) === '4 von 61', 'Einkauf 4 von 61');
+  const groupsShown = () => page.$$eval('#shopLists .sg', s => s.filter(x => x.offsetParent !== null).map(x => x.querySelector('h2').textContent).join());
+  ok(await groupsShown() === 'Jede Woche', 'Einkauf startet mit „Diese Woche“');
+  for (const i of [0, 3, 7]) await page.locator('label.ck').nth(i).click();
+  ok((await page.textContent('#shopCount')) === '3 von 13', 'Diese Woche: 3 von 13');
+  await page.click('#shopSeg [data-view="vorrat"]');
+  ok(!(await groupsShown()).includes('Jede Woche') && (await groupsShown()).startsWith('Vorrat'), 'Vorrat blendet „Jede Woche“ aus');
+  await page.locator('label.ck').nth(20).click();
+  ok((await page.textContent('#shopCount')) === '1 von 49', 'Vorrat zählt für sich: 1 von 49');
+  await page.click('#shopSeg [data-view="alles"]');
+  ok((await page.textContent('#shopCount')) === '4 von 62', 'Alles: 4 von 62');
   ok((await page.$$eval('.ck.done', x => x.length)) === 4, '4 Einträge durchgestrichen');
   await page.click('#hideDone');
   ok((await page.$$eval('.ck.done', x => x.filter(e => e.offsetParent !== null).length)) === 0, 'Erledigte ausgeblendet');
@@ -90,12 +98,16 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   await page.reload();
   await page.waitForTimeout(150);
   ok(await vis() === 'einkauf', 'Reload bleibt auf Einkauf');
-  ok((await page.textContent('#shopCount')) === '4 von 61', 'Einkauf nach Reload gespeichert');
+  ok((await page.textContent('#shopCount')) === '4 von 62', 'Einkauf nach Reload gespeichert, Ansicht auch');
   ok(await page.evaluate(() => document.getElementById('shopLists').classList.contains('hide-done')), 'Ausblenden gespeichert');
   ok(await page.evaluate(() => document.documentElement.getAttribute('data-theme')) === th, 'Theme gespeichert (' + th + ')');
   await page.click('#hideDone');
+  await page.click('#shopSeg [data-view="woche"]');
   await page.click('[data-reset="shop"]');
-  ok((await page.textContent('#shopCount')) === '0 von 61', 'Zurücksetzen');
+  await page.click('#shopSeg [data-view="alles"]');
+  ok((await page.textContent('#shopCount')) === '1 von 62', 'Zurücksetzen gilt nur für die Ansicht, der Vorrat bleibt abgehakt');
+  await page.click('[data-reset="shop"]');
+  ok((await page.textContent('#shopCount')) === '0 von 62', 'Zurücksetzen');
   // Schritte nach Reload + Ablauf
   await page.evaluate(() => { location.hash = 'r/m-maccheese'; });
   await page.waitForTimeout(100);
@@ -162,6 +174,33 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(await page.$eval('[data-route="r/m-halloumi-burrito"] .r-ing', e => e.textContent.includes('Salsa (kalt, kommt nicht in den Airfryer)')), 'Halloumi-Burrito: Salsa als eigene kalte Gruppe');
   ok(!(await page.$eval('[data-route="r/m-halloumi-burrito"] ol.steps', ol => /Wasserkocher|Topf|Pfanne|Herd|Hähnchen|Linsen/.test(ol.textContent))), 'Halloumi-Burrito: nur Airfryer, ohne Hähnchen');
   ok(!(await page.evaluate(() => /Hähnchen-Burrito|Hähnchen-Linsen|Rote Linsen/.test(document.body.textContent))), 'Keine Reste vom Hähnchen-Burrito');
+  // 6.19: kein Fleisch einfrieren, zwei Burritos, 300 ml Milch, Beeren aufkochen, Runden, Preis, Wechselwoche
+  const txt = await page.evaluate(() => [...document.querySelectorAll('.page')].map(p => ({ r: p.dataset.route, s: [...p.querySelectorAll('.stx, .st1, .cue, .tip, .note, .foot, small, .mrow, .mise, p, td')].map(e => e.textContent) })));
+  const allT = txt.flatMap(p => p.s.map(s => p.r + ': ' + s));
+  const sentences = allT.flatMap(s => s.split(/(?<=[.!?])\s+/));
+  const meatIce = sentences.filter(s => /Hähnchen|Fleisch|Mittwoch-Portion/.test(s) && /einfrier|auftau|gefror|Gefrier/i.test(s) && !/musst du nichts|bleibt nichts|Zwei Lagen|Gefrierbeutel/.test(s));
+  ok(meatIce.length === 0, 'Nirgends Fleisch einfrieren oder auftauen ' + meatIce.join(' | '));
+  const rawB = allT.filter(s => /beere/i.test(s) && /antau|auftau|aufgetaut|gefrorene Beeren/i.test(s));
+  ok(rawB.length === 0, 'TK-Beeren werden nirgends roh aufgetaut ' + rawB.join(' | '));
+  for (const rid of ['f-skyrbowl', 'a-beeren-shake', 'x-winter-obstsalat-mit-vanille-skyr', 'x-erdbeer-skyr-rinde-mit-schokolade', 'x-schoko-quark-mousse-mit-beeren'])
+    ok(await page.$eval(`[data-route="r/${rid}"] ol.steps`, ol => /beeren[^.]*\. [^.]*|aufkochen/i.test(ol.textContent) && /aufkochen/.test(ol.textContent) && /sprudelnd kochen/.test(ol.textContent)), rid + ': Beeren werden aufgekocht');
+  for (const rid of ['a-beeren-shake', 'a-schoko-shake', 'a-bananen-shake', 'a-vanille-shake'])
+    ok(await page.$eval(`[data-route="r/${rid}"]`, e => /300 ml/.test(e.querySelector('.r-ing').textContent) && /Erst 300 ml kalte Milch/.test(e.querySelector('ol.steps').textContent)), rid + ': 300 ml Milch');
+  const vz = await page.$$eval('.page[data-kind="recipe"]', ps => ps.filter(p => /Vanillezucker/.test(p.querySelector('.r-ing').textContent)).map(p => p.dataset.route).join());
+  ok(vz === 'r/a-vanille-shake', 'Vanillezucker nur im Vanille-Shake (' + vz + ')');
+  ok(await page.$eval('[data-route="r/m-halloumi-burrito"]', e => /2 Stück/.test(e.querySelector('.r-ing').textContent) && /Beide Burritos wenden/.test(e.querySelector('ol.steps').textContent)), 'Halloumi-Burrito: zwei Stück');
+  for (const [rid, n] of [['m-halloumi-burrito', 2], ['m-wrap-pizza', 3], ['m-halloumi-blech', 3]]) {
+    const same = await page.$eval(`[data-route="r/${rid}"]`, e => {
+      const rows = [...e.querySelectorAll('.rounds tbody tr')].map(r => [r.children[2].textContent, r.children[3].textContent.replace(/ Min|–.*/g, '')]);
+      const steps = e.querySelector('ol.steps').textContent;
+      return { n: rows.length, ok: rows.every(([t, m]) => steps.includes(t) && new RegExp('(^|[^0-9])' + m + ' (bis \\d+ )?Minuten').test(steps)) };
+    });
+    ok(same.n === n && same.ok, rid + ': Runden-Tabelle passt zu den Schritten');
+  }
+  ok((await page.$$eval('.page[data-kind="recipe"]', ps => ps.filter(p => !/\d,\d\d €/.test(p.querySelectorAll('.stat')[3].textContent)).length)) === 0, 'Jedes Rezept nennt den Preis');
+  ok((await page.$$eval('.rrow .rcap', cs => cs.filter(c => !/\d,\d\d €/.test(c.textContent)).length)) === 0, 'Preis steht auch in der Rezeptliste');
+  const fits = await page.$$eval('.fit', f => f.map(x => x.textContent).filter(x => /[{}]/.test(x)));
+  ok(fits.length === 0, 'Süßes: Tageswerte sind eingesetzt');
   // Alte Links
   for (const [h, want] of [['#m-gyros-bowl', 'r/m-gyros-bowl'], ['#r/m-cheeseburger', 'heute'], ['#r/m-haehnchen-burrito', 'heute'], ['#r/m-bolognese', 'heute'], ['#r/m-paprika-hack', 'heute'], ['#r/f-oats', 'heute'], ['#r/f-spiegelei', 'heute'], ['#lecker-ohne-salz', 'w/lecker-ohne-salz'], ['#einkauf', 'einkauf'], ['#mittagessen', 'rezepte'], ['#shakes', 'rezepte'], ['#r/a-tuna-melt', 'heute'], ['#r/s-feta-dip', 'heute'], ['#r/a-schoko-shake', 'r/a-schoko-shake'], ['#woche', 'woche'], ['#x-schoko-quark-mousse-mit-beeren', 'r/x-schoko-quark-mousse-mit-beeren']]) {
     await page.evaluate(h => { location.hash = h; }, h);
@@ -179,6 +218,8 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok((await page.textContent('#dayList')).includes('Halloumi-Blech'), 'Woche: Samstag mit Halloumi-Blech');
   await page.click('#days .day[data-day="0"]');
   ok((await page.textContent('#dayList')).includes('Gyros-Bowl'), 'Woche: Montag mit Gyros-Bowl');
+  ok((await page.$$eval('#dayMerk .mrow', r => r.length)) >= 1 && (await page.$$eval('#pg-woche .notes .note', n => n.length)) === 3, 'Woche: Nicht vergessen und drei kurze Punkte');
+  ok(await page.$$eval('#weekList .wrow', rs => rs.every(r => { const w = r.querySelector('.wd'), t = document.createRange(); t.selectNodeContents(w); return t.getBoundingClientRect().right + 6 <= r.querySelector('.wemo').getBoundingClientRect().left; })), 'Wochentage berühren die Symbole nicht');
   // Alle Rezept-Links in Heute/Woche zeigen auf existierende Seiten
   const bad = await page.evaluate(() => {
     const routes = new Set([...document.querySelectorAll('.page')].map(p => p.dataset.route));
@@ -187,6 +228,36 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok(bad.length === 0, 'Alle internen Links gültig ' + bad.join(' '));
   ok(await page.$$eval('.nojs', els => els.every(e => getComputedStyle(e).display === 'none')), 'Mit JavaScript: Ersatzinhalte ausgeblendet');
   ok(errs.length === 0, 'Keine JS-Fehler ' + errs.join(' | '));
+
+  // Wechselwoche: zwei aufeinanderfolgende Dienstage, auch über den Jahreswechsel
+  const tue = [];
+  for (const day of ['2026-12-22', '2026-12-29', '2027-01-05']) {
+    const wctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const wp = await wctx.newPage();
+    await wp.clock.setFixedTime(new Date(day + 'T12:00:00'));
+    await wp.goto(FILE);
+    tue.push(await wp.evaluate(() => [document.querySelectorAll('#todayList .rtt')[1].textContent, document.querySelector('#wechsel a').textContent,
+      document.querySelector('#weekList .wrow[data-day="1"] .wv b').textContent === document.querySelector('#todaySum .sum-k').textContent.replace(' kcal', ''), document.querySelectorAll('#todayMerk .mrow').length].join('/')));
+    await wctx.close();
+  }
+  ok(tue[0] === 'Burrito-Reispfanne/Burrito-Reispfanne/true/3' && tue[1] === 'Tomaten-Feta-Pasta/Tomaten-Feta-Pasta/true/2' && tue[2] === tue[0], 'Dienstag wechselt jede Woche: ' + tue.join(' · '));
+  // Kein Umbruch in den Kacheln, kein horizontales Scrollen
+  for (const w of [360, 390, 1440]) {
+    const lctx = await browser.newContext({ viewport: { width: w, height: 844 } });
+    const lp = await lctx.newPage();
+    await lp.goto(FILE);
+    const bad2 = await lp.evaluate(() => {
+      const out = [];
+      document.querySelectorAll('.page').forEach(p => {
+        document.querySelectorAll('.page').forEach(x => { x.hidden = x !== p; });
+        if (document.documentElement.scrollWidth > innerWidth) out.push(p.dataset.route + ' scrollt');
+        p.querySelectorAll('.stat b').forEach(b => { if (b.scrollWidth > b.clientWidth || b.getBoundingClientRect().height > 30) out.push(p.dataset.route + ' ' + b.textContent); });
+      });
+      return out;
+    });
+    ok(bad2.length === 0, `Layout ${w} px: keine Umbrüche, kein Überlauf ` + bad2.slice(0, 5).join(' | '));
+    await lctx.close();
+  }
 
   // Ohne JavaScript (Datei-Vorschau auf iPhone, iPad und Mac): Navigation per :target
   const nctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, javaScriptEnabled: false });
@@ -198,6 +269,7 @@ function ok(cond, msg){ if(!cond) fails.push(msg); else console.log('  ✓ ' + m
   ok((await np.$$eval('#pg-heute .nojs .wrow', r => r.length)) === 7, 'Ohne JS: Heute zeigt die 7 Tage');
   await np.click('.tabbar [data-tab="einkauf"]');
   ok((await shown()).join() === 'pg-einkauf', 'Ohne JS: Tab Einkauf zeigt nur Einkauf');
+  ok((await np.$$eval('#shopLists .sg', s => s.filter(x => getComputedStyle(x).display !== 'none').length)) === 5, 'Ohne JS: alle Einkaufsgruppen sichtbar');
   await np.locator('#pg-einkauf label.ck').nth(2).click();
   ok(await np.$eval('#pg-einkauf label.ck:nth-child(3) .cname', e => getComputedStyle(e).textDecorationLine.includes('line-through')), 'Ohne JS: Einkauf abhaken streicht durch');
   await np.click('.tabbar [data-tab="rezepte"]');

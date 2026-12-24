@@ -259,12 +259,31 @@
         '<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.6 1.6 6.4 7l-4.8 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>';
     }).join('');
   }
+  function merkRows(w){
+    return w.merk.map(function(m){
+      return '<div class="mrow"><span class="tile t-yellow" aria-hidden="true">' + m[0] + '</span><span>' + esc(m[1]) + '</span></div>';
+    }).join('');
+  }
+  // Wechselwoche: Jede zweite Woche (gezählt ab Montag, 1.1.2024) gilt für manche Tage w.alt
+  var now = new Date();
+  var altWeek = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2024, 0, 1)) / 6048e5) % 2 === 0;
+  function recipeLink(x){ return '<a href="#r/' + x[1] + '">' + esc(x[0]) + '</a>'; }
+  if(altWeek) WEEK.forEach(function(w, i){
+    if(!w.alt) return;
+    Object.keys(w.alt).forEach(function(k){ w[k] = w.alt[k]; });
+    var row = $('#weekList .wrow[data-day="' + i + '"]');
+    $('.wemo', row).innerHTML = w.meals.map(function(m, j){ return '<i class="t-' + SLOTS[j][1] + '">' + m[2] + '</i>'; }).join('');
+    $('.wv b', row).textContent = w.k;
+    $('.wv small', row).textContent = w.p;
+  });
+  $('#wechsel').innerHTML = 'Diese Woche gibt es die ' + recipeLink(WECHSEL[altWeek ? 1 : 0]) + ', nächste Woche die ' + recipeLink(WECHSEL[altWeek ? 0 : 1]) + '.';
   var today = WEEK[dow];
   try{
     $('#todayDate').textContent = new Date().toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'});
   }catch(e){ $('#todayDate').textContent = today.n; }
   $('#todaySum').innerHTML = sumCard(today, 'Tagesplan', false);
   $('#todayList').innerHTML = mealRows(today);
+  $('#todayMerk').innerHTML = merkRows(today);
 
   var dayBtns = $$('#days .day'), weekRows = $$('#weekList .wrow');
   dayBtns[dow].classList.add('today');
@@ -274,6 +293,7 @@
     weekRows.forEach(function(r, j){ r.classList.toggle('sel', i === j); });
     $('#daySum').innerHTML = sumCard(WEEK[i], WEEK[i].n, i === dow);
     $('#dayList').innerHTML = mealRows(WEEK[i]);
+    $('#dayMerk').innerHTML = merkRows(WEEK[i]);
   }
   $('#days').addEventListener('click', function(e){
     var b = e.target.closest('.day');
@@ -299,13 +319,37 @@
     store.set('ep3-shop', saved);
     var ring = $('#shopRing'), C = parseFloat(ring.getAttribute('stroke-dasharray'));
     var lists = $('#shopLists'), hideBtn = $('#hideDone');
+    // Ansicht: nur diese Woche, nur der Vorrat oder alles. Ring, Zähler und Zurücksetzen gelten für das, was zu sehen ist
+    var vseg = $('#shopSeg'), vBtns = $$('[data-view]', vseg), VIEWS = vBtns.map(function(b){ return b.getAttribute('data-view'); });
+    var view = store.get('ep-shop-view');
+    if(VIEWS.indexOf(view) < 0) view = VIEWS[0];
+    boxes.forEach(function(b){ b._v = b.closest('.sg').getAttribute('data-v'); });
+    function inView(b){ return view === 'alles' || b._v === view; }
     function upd(){
       boxes.forEach(function(b){ var l = b.closest('.ck'); if(l) l.classList.toggle('done', b.checked); });
-      var n = boxes.filter(function(b){ return b.checked; }).length;
-      $('#shopCount').textContent = n === boxes.length ? 'Alles erledigt' : n + ' von ' + boxes.length;
-      $('#shopSub').textContent = n === boxes.length ? boxes.length + ' Einträge abgehakt' : 'erledigt';
-      ring.style.strokeDashoffset = C * (1 - n / boxes.length);
+      var act = boxes.filter(inView), n = act.filter(function(b){ return b.checked; }).length;
+      $('#shopCount').textContent = n === act.length ? 'Alles erledigt' : n + ' von ' + act.length;
+      $('#shopSub').textContent = n === act.length ? act.length + ' Einträge abgehakt' : 'erledigt';
+      ring.style.strokeDashoffset = C * (1 - n / act.length);
     }
+    function setView(v){
+      view = v;
+      store.set('ep-shop-view', v);
+      vseg.style.setProperty('--i', VIEWS.indexOf(v));
+      vBtns.forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-view') === v ? 'true' : 'false'); });
+      $$('.sg', lists).forEach(function(s){ s.hidden = v !== 'alles' && s.getAttribute('data-v') !== v; });
+      upd();
+    }
+    vseg.addEventListener('click', function(e){
+      var b = e.target.closest('[data-view]');
+      if(b) setView(b.getAttribute('data-view'));
+    });
+    vseg.addEventListener('keydown', function(e){
+      if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var i = (VIEWS.indexOf(view) + (e.key === 'ArrowRight' ? 1 : -1) + VIEWS.length) % VIEWS.length;
+      setView(VIEWS[i]);
+      vBtns[i].focus();
+    });
     boxes.forEach(function(b){
       b.checked = !!saved[b.getAttribute('data-i')];
       b.addEventListener('change', function(){
@@ -315,11 +359,12 @@
       });
     });
     $('[data-reset="shop"]').addEventListener('click', function(){
-      if(!boxes.some(function(b){ return b.checked; })) return;
-      saved = {}; store.set('ep3-shop', saved);
-      boxes.forEach(function(b){ b.checked = false; });
+      var act = boxes.filter(function(b){ return inView(b) && b.checked; });
+      if(!act.length) return;
+      act.forEach(function(b){ b.checked = false; saved[b.getAttribute('data-i')] = false; });
+      store.set('ep3-shop', saved);
       upd();
-      toast('Alle Häkchen entfernt');
+      toast(view === 'alles' ? 'Alle Häkchen entfernt' : 'Häkchen bei „' + vBtns[VIEWS.indexOf(view)].textContent + '“ entfernt');
     });
     function paintHide(on){
       lists.classList.toggle('hide-done', on);
@@ -332,7 +377,7 @@
       paintHide(on);
     });
     paintHide(!!store.get('ep-shop-hide'));
-    upd();
+    setView(view);
   })();
 
   // ---------- Schritte abhaken (laufen nach 2 Stunden ab) ----------
